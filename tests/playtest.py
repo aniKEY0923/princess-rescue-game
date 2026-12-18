@@ -1,0 +1,65 @@
+"""자동 플레이 점검.
+준비: pip install playwright && playwright install chromium
+실행: python tests/playtest.py
+- 길찾기(BOT): 몬스터와 보스 없이 각 스테이지 끝까지 갈 수 있는지, 숨은 아이템에 닿는지
+- 보스(AI): 간단한 규칙으로 보스를 이길 수 있는지 [이김, 잃은 체력, 걸린 초]
+길찾기는 무작위라 숨은 아이템 하나를 놓칠 때가 있다. 다시 돌려 본다.
+"""
+import asyncio, pathlib
+from playwright.async_api import async_playwright
+
+PAGE = (pathlib.Path(__file__).resolve().parent.parent / "index.html").as_uri()
+
+BOT = r'''(n)=>{const D=__dev;window.__hold=1;D.play(n);const A=[[1,0],[1,1],[0,0],[0,1],[-1,1],[-1,0]];
+const s0=D.s,L=s0.L;L.en.length=0;L.zap.length=0;if(n<2){L.arena=null;L.gate.lock=0}
+const goalX=n===2?108*32:L.gate.x+6;let best=0;const suns={};
+const snap=()=>{const s=D.s;return{p:{...s.p,on:s.p.on?L.mv.indexOf(s.p.on):-1},t:s.t,cr:{...s.crumb}}};
+const rest=q=>{const p={...q.p};p.on=q.p.on>=0?L.mv[q.p.on]:null;D.set({p,t:q.t,cr:{...q.cr},hearts:3,mode:'play'});
+ for(const m of L.mv){const s=(q.t+m.ph*60)*.022;m.x=m.bx+Math.sin(s)*m.ax;m.y=m.by+Math.sin(s)*m.ay}};
+for(let y=0;y<14;y++)for(let x=0;x<L.W;x++)if(L.m[y][x]==='S')suns[x+','+y]=0;
+let Q=[snap()];const seen=new Set();let win=0,it=0,held0=new Map();const T0=performance.now();
+while(Q.length&&performance.now()-T0<60000){
+ // pick random-ish among the furthest
+ const i=Math.random()<.5?Q.length-1-Math.floor(Math.random()*Math.min(40,Q.length)):Math.floor(Math.random()*Q.length);const q=Q[i];Q[i]=Q[Q.length-1];Q.pop();it++;
+ for(const[a,j]of A){rest(q);D.key.l=a<0?1:0;D.key.r=a>0?1:0;if(j&&!q.j)D.press(1);else if(!j)D.press(0);else D.key.j=1;
+  let ok=1;for(let f=0;f<10;f++){D.tick();const s=D.s;if(s.hearts<3||s.mode!=='play'&&!s.clearT){ok=0;break}
+   const cx=Math.floor((s.p.x+9)/32),cy=Math.floor((s.p.y+14)/32);for(const k in suns){if(L.m[k.split(',')[1]][k.split(',')[0]]==='.'&&!suns[k]){suns[k]=1}}
+   if(s.clearT||s.p.x>goalX){win=it;ok=0;break}}
+  if(win&&Object.values(suns).every(v=>v))return{win,it,suns,ms:performance.now()-T0};
+  if(win&&!ok){ }
+  if(!ok)continue;const s=D.s,k=[Math.round(s.p.x/14),Math.round(s.p.y/14),Math.round(s.p.vy/3),Math.round(s.p.vx/2.5),j,Math.floor(s.p.gl/22),L.mv.length?Math.floor(s.t/70)%4:0].join();
+  if(seen.has(k))continue;seen.add(k);best=Math.max(best,s.p.x);const z=snap();z.j=j;Q.push(z)}
+ if(it%50===0)Q.sort((a,b)=>a.p.x-b.p.x)}
+return{win,it,suns,best:best/32,left:Q.length}}'''
+
+AI = r'''(n)=>{const D=__dev,T=32,out=[];window.__hold=1;
+for(let k=0;k<6;k++){D.play(n);let a=D.s.L.arena[0],b=D.s.L.arena[1];D.s.p.x=a+52+k*9;D.s.p.y=200;D.s.L.en.length=0;let lost=0,h=3,f=0,held=0;
+ for(;f<12000&&!D.s.beat;f++){const s=D.s,p=s.p,B=s.boss;if(s.hearts<h)lost+=h-s.hearts;D.set({hearts:3,mode:'play'});h=3;let dir=0,j=0;if(B){const bx=B.x+56,px=p.x+9;
+  const thr=s.bolts.find(q=>Math.abs(q.x-px)<34&&q.t<q.warn+16),W=s.waves.find(w=>Math.abs(w.x-px)<62&&(w.v>0)===(px>w.x)),S=s.shots.find(q=>Math.hypot(q.x-px,q.y-p.y-14)<60);
+  if(B.st==='stun'){dir=Math.abs(bx-px)>10?Math.sign(bx-px):0;if(Math.abs(bx-px)<110)j=1;if(W)j=1}
+  else if(B.st==='aim'||B.st==='slam'){dir=bx>(a+b)/2?-1:1;if(Math.abs(bx-px)>150)dir=0;if(W)j=1}
+  else{if(thr)dir=px<thr.x?-1:1;if(px<a+40)dir=1;if(px>b-40)dir=-1;if(S||W)j=1}}
+  D.key.r=dir>0?1:0;D.key.l=dir<0?1:0;if(j&&p.g&&!held){D.press(1);held=26}else if(held){held--;if(!held)D.press(0)}D.tick()}
+ out.push([D.s.beat,lost,(f/60)|0])}return JSON.stringify(out)}'''
+
+
+async def main():
+    ok = True
+    async with async_playwright() as pw:
+        b = await pw.chromium.launch()
+        pg = await b.new_page(viewport={"width": 390, "height": 760})
+        errors = []
+        pg.on("pageerror", lambda e: errors.append(str(e)))
+        await pg.goto(PAGE)
+        await pg.wait_for_timeout(500)
+        for n in range(3):
+            r = await pg.evaluate(BOT, n)
+            ok &= bool(r["win"])
+            print(f"스테이지 {n+1} 길:", "통과" if r["win"] else "막힘", r["suns"])
+            print(f"스테이지 {n+1} 보스:", await pg.evaluate(AI, n))
+        await b.close()
+    print("스크립트 오류:", errors or "없음")
+    raise SystemExit(0 if ok and not errors else 1)
+
+
+asyncio.run(main())
