@@ -3,20 +3,21 @@
 실행: python tests/playtest.py
 - 길찾기(BOT): 몬스터와 보스 없이 각 스테이지 끝까지 갈 수 있는지, 숨은 아이템에 닿는지
 - 보스(AI): 간단한 규칙으로 보스를 이길 수 있는지 [이김, 잃은 체력, 걸린 초]
-길찾기는 무작위라 숨은 아이템 하나를 놓칠 때가 있다. 다시 돌려 본다.
+길찾기는 무작위라 숨은 아이템 하나를 놓칠 때가 있다. BOT(n, ms, 구간)으로 정수기 구간만 돌려 본다.
 """
 import asyncio, pathlib
 from playwright.async_api import async_playwright
 
 PAGE = (pathlib.Path(__file__).resolve().parent.parent / "index.html").as_uri()
 
-BOT = r'''(n,ms=60000)=>{const D=__dev;window.__hold=1;D.play(n);const A=[[1,0],[1,1],[0,0],[0,1],[-1,1],[-1,0]];
+BOT = r'''(n,ms=60000,seg=null)=>{const D=__dev;window.__hold=1;D.play(n);const A=[[1,0],[1,1],[0,0],[0,1],[-1,1],[-1,0]];
 const s0=D.s,L=s0.L;L.en.length=0;L.zap.length=0;if(L.gate){L.arena=null;L.gate.lock=0}
-const goalX=L.gate?L.gate.x+6:108*32;let best=0;const suns={};
+let goalX=L.gate?L.gate.x+6:108*32;let best=0;const suns={};
 const snap=()=>{const s=D.s;return{p:{...s.p,on:s.p.on?L.mv.indexOf(s.p.on):-1},t:s.t,cr:{...s.crumb}}};
 const rest=q=>{const p={...q.p};p.on=q.p.on>=0?L.mv[q.p.on]:null;D.set({p,t:q.t,cr:{...q.cr},hearts:3,mode:'play'});
- for(const m of L.mv){const s=(q.t+m.ph*60)*.022;m.x=m.bx+Math.sin(s)*m.ax;m.y=m.by+Math.sin(s)*m.ay}};
+ for(const m of L.mv)[m.x,m.y]=D.mvAt(m,q.t)};
 for(let y=0;y<14;y++)for(let x=0;x<L.W;x++)if(L.m[y][x]==='S')suns[x+','+y]=0;
+if(seg!==null){const C=[{x:64,y:352},...L.cp],a=C[seg],b=C[seg+1];s0.p.x=a.x;s0.p.y=a.y-28;if(b)goalX=b.x;for(const k in suns){const x=+k.split(',')[0]*32;if(x<a.x||x>goalX)delete suns[k]}} // 정수기 구간 하나만
 let Q=[snap()];const seen=new Set();let win=0,it=0,held0=new Map();const T0=performance.now();
 while(Q.length&&performance.now()-T0<ms){
  // pick random-ish among the furthest
@@ -24,10 +25,10 @@ while(Q.length&&performance.now()-T0<ms){
  for(const[a,j]of A){rest(q);D.key.l=a<0?1:0;D.key.r=a>0?1:0;if(j&&!q.j)D.press(1);else if(!j)D.press(0);else D.key.j=1;
   let ok=1;for(let f=0;f<10;f++){D.tick();const s=D.s;if(s.hearts<3||s.mode!=='play'&&!s.clearT){ok=0;break}
    const cx=Math.floor((s.p.x+9)/32),cy=Math.floor((s.p.y+14)/32);for(const k in suns){if(L.m[k.split(',')[1]][k.split(',')[0]]==='.'&&!suns[k]){suns[k]=1}}
-   if(s.clearT||s.p.x>goalX){win=it;ok=0;break}}
+   if(s.clearT||s.p.x>goalX&&(seg===null||s.p.g)){win=it;ok=0;break}}
   if(win&&Object.values(suns).every(v=>v))return{win,it,suns,ms:performance.now()-T0};
   if(win&&!ok){ }
-  if(!ok)continue;const s=D.s,k=[Math.round(s.p.x/14),Math.round(s.p.y/14),Math.round(s.p.vy/3),Math.round(s.p.vx/2.5),j,Math.floor(s.p.gl/22),L.mv.length?Math.floor(s.t/70)%4:0].join();
+  if(!ok)continue;const s=D.s,k=[Math.round(s.p.x/14),Math.round(s.p.y/14),Math.round(s.p.vy/3),Math.round(s.p.vx/2.5),j,s.p.sw||0,s.p.tb||0,L.lz.length?Math.floor(s.t/30)%5:0,Math.floor(s.p.gl/22),L.mv.length?Math.floor(s.t/70)%4:0].join();
   if(seen.has(k))continue;seen.add(k);best=Math.max(best,s.p.x);const z=snap();z.j=j;Q.push(z)}
  if(it%50===0)Q.sort((a,b)=>a.p.x-b.p.x)}
 return{win,it,suns,best:best/32,left:Q.length}}'''
