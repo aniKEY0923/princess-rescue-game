@@ -134,8 +134,9 @@ const setImg=(id,u)=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>{I
 const part=(g,n)=>WHO[g]?(RS.includes(n)?RS:PS):(SLOTS.find(s=>s[1]===g)?.[2].map(s=>s[0])||[n]);
 const one=id=>IMG[id]||ART[id]; // 몬스터, 아이템, 배경은 한 장씩 따로 바꾼다
 const art=(g,...k)=>{if(!k.length)return;const S=part(g,k[0]).some(n=>IMG[g+'_'+n])?IMG:ART;for(const n of k)if(S[g+'_'+n])return S[g+'_'+n]};
-const blit=(im,g,x,y,h,f=1)=>{const z=cfg.z[g]||1,sm=small(im)&&g!=='_';h=sm?im.height*PX*z:h*z;const w=h*im.width/im.height;c.save();c.translate(x,y);c.scale(f,1);
- if(sm&&z===1){const m=c.getTransform(),d=sign(m.a)||1;c.setTransform(d,0,0,1,Math.round(m.e-d*im.width/2),Math.round(m.f)-im.height);c.imageSmoothingEnabled=false;c.drawImage(im,0,0)} // 1:1 도트
+const blit=(im,g,x,y,h,f=1,dn=0)=>{ // dn: 숨을 내쉰 상태. 1:1 도트는 확대·축소가 안 먹으므로 발(아래 5줄)만 두고 윗몸을 1도트 내린다
+const z=cfg.z[g]||1,sm=small(im)&&g!=='_';h=sm?im.height*PX*z:h*z;const w=h*im.width/im.height;c.save();c.translate(x,y);c.scale(f,1);
+ if(sm&&z===1){const m=c.getTransform(),d=sign(m.a)||1;c.setTransform(d,0,0,1,Math.round(m.e-d*im.width/2),Math.round(m.f)-im.height);c.imageSmoothingEnabled=false;const W=im.width,k=im.height-6;if(dn&&k>0){c.drawImage(im,0,0,W,k,0,1,W,k);c.drawImage(im,0,k+1,W,5,0,k+1,W,5)}else c.drawImage(im,0,0)} // 1:1 도트
  else{c.imageSmoothingEnabled=im.height>160;c.drawImage(im,-w/2,-h,w,h)}c.restore()};
 
 /* ========== 소리 ========== */
@@ -387,17 +388,17 @@ const SPR={
 const pix=(n,x,y)=>{const im=one('item_'+n);if(im){blit(im,'item',x,y,32);return}const a=SPR[n];for(let j=0;j<16;j++)for(let i=0;i<16;i++){const q=a[j][i];if(q!=='.'){c.fillStyle=PAL[q];c.fillRect(x-16+i*2,y-32+j*2,2.05,2.05)}}}; // x 중앙, y 아래
 function hero(x,y,o){ // 플레이어(고른 캐릭터). x 중앙, y 발밑
  c.save();c.translate(x,y);c.scale(o.f||1,1);const q=(o.sq||0)*.018;c.scale(1+q,1-q);const g=o.who||who();
- if(o.g&&!o.mv&&!o.open&&!o.still&&!(o.inv>70&&o.inv<900)){const b=sin(t*.05)*.05;c.scale(1-b*.4,1+b)} // 대기: 숨쉬기(발밑 기준으로 살짝 늘었다 줄었다)
+ let dn=0;if(o.g&&!o.mv&&!o.open&&!o.still&&!(o.inv>70&&o.inv<900)){const b=sin(t*.05)*.05;dn=b<0;c.scale(1-b*.4,1+b)} // 대기: 숨쉬기(발은 그대로)
  const im=art(g,...(o.inv>70&&o.inv<900?['hurt']:[]),...(o.open?['glide','jump']:!o.g?['jump']:o.mv?[floor(o.run*.5)%2?'run2':'run1','run1','run2']:[]),'idle');
  if(o.open&&!art(g,'glide')){const h=im?-12*(cfg.z[g]||1):0;/* 활공 그림이 없으면 하트 우산 */c.translate(0,h);ln('#5a4a6a',2.5,9,-14,9,-47);c.fillStyle='#39b8b0';c.beginPath();c.arc(9,-44,23,Math.PI,0);for(let i=0;i<4;i++){const a=32-i*11.5;c.quadraticCurveTo(a-5.7,-50,a-11.5,-44)}c.fill();heart(9,-56,6,'#fff');c.translate(0,-h)}
- if(im)blit(im,g,0,0,42);
+ if(im)blit(im,g,0,0,42,1,dn);
  else{const w=o.g?sin(o.run*2.2)*(o.mv?1:0):.8;
   rr(-8+w*4,-6,7,6,3,'#8f8aa8');rr(1-w*4,-6,7,6,3,'#a9a4c2');rr(-11.5,-38,23,36,11,'#4a4468');rr(-10,-36,20,32,10,'#c9c5dc');rr(-7,-34,16,28,8,'#eeecf7');ci(2.5,-25,1.8,'#2b2340');ci(7.5,-25,1.8,'#2b2340');if(o.open)ln('#c9c5dc',4,4,-15,9,-19)}
  c.restore();
 }
 function lady(x,y,tm,sad,g=mate()){ // 갇힌 쪽(고르지 않은 캐릭터)
  const im=art(g,...(sad?['caged','free']:['free','caged'])),b=tm?sin(tm*.05+2)*.05:0; // 숨쉬기(그림 칸 미리보기는 tm=0이라 멈춤)
- if(im){c.save();c.translate(x,y);c.scale(1-b*.4,1+b);blit(im,g,0,0,58);c.restore();return}
+ if(im){c.save();c.translate(x,y);c.scale(1-b*.4,1+b);blit(im,g,0,0,58,1,b<0);c.restore();return}
  c.save();c.translate(x,y);c.scale(1-b*.4,1+b);const s=sin(tm*.06)*1.2;
  po('#c9c5dc',-6,-24,6,-24,17,0,-17,0);po('#eeecf7',-3,-24,6,-24,14,0,-8,0);ci(0,-32+s,11,'#c9c5dc');ci(1,-32+s,9.5,'#eeecf7');
  ci(-3,-32+s,1.6,'#2b2340');ci(4,-32+s,1.6,'#2b2340');po('#ffc928',-9,-41+s,-10,-51+s,-4,-46+s,0,-53+s,4,-46+s,10,-51+s,9,-41+s);
