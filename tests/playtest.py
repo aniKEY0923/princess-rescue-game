@@ -10,15 +10,15 @@ from playwright.async_api import async_playwright
 
 PAGE = (pathlib.Path(__file__).resolve().parent.parent / "index.html").as_uri()
 
-BOT = r'''(n)=>{const D=__dev;window.__hold=1;D.play(n);const A=[[1,0],[1,1],[0,0],[0,1],[-1,1],[-1,0]];
-const s0=D.s,L=s0.L;L.en.length=0;L.zap.length=0;if(n<2){L.arena=null;L.gate.lock=0}
-const goalX=n===2?108*32:L.gate.x+6;let best=0;const suns={};
+BOT = r'''(n,ms=60000)=>{const D=__dev;window.__hold=1;D.play(n);const A=[[1,0],[1,1],[0,0],[0,1],[-1,1],[-1,0]];
+const s0=D.s,L=s0.L;L.en.length=0;L.zap.length=0;if(L.gate){L.arena=null;L.gate.lock=0}
+const goalX=L.gate?L.gate.x+6:108*32;let best=0;const suns={};
 const snap=()=>{const s=D.s;return{p:{...s.p,on:s.p.on?L.mv.indexOf(s.p.on):-1},t:s.t,cr:{...s.crumb}}};
 const rest=q=>{const p={...q.p};p.on=q.p.on>=0?L.mv[q.p.on]:null;D.set({p,t:q.t,cr:{...q.cr},hearts:3,mode:'play'});
  for(const m of L.mv){const s=(q.t+m.ph*60)*.022;m.x=m.bx+Math.sin(s)*m.ax;m.y=m.by+Math.sin(s)*m.ay}};
 for(let y=0;y<14;y++)for(let x=0;x<L.W;x++)if(L.m[y][x]==='S')suns[x+','+y]=0;
 let Q=[snap()];const seen=new Set();let win=0,it=0,held0=new Map();const T0=performance.now();
-while(Q.length&&performance.now()-T0<60000){
+while(Q.length&&performance.now()-T0<ms){
  // pick random-ish among the furthest
  const i=Math.random()<.5?Q.length-1-Math.floor(Math.random()*Math.min(40,Q.length)):Math.floor(Math.random()*Q.length);const q=Q[i];Q[i]=Q[Q.length-1];Q.pop();it++;
  for(const[a,j]of A){rest(q);D.key.l=a<0?1:0;D.key.r=a>0?1:0;if(j&&!q.j)D.press(1);else if(!j)D.press(0);else D.key.j=1;
@@ -50,13 +50,15 @@ async def main():
         pg = await b.new_page(viewport={"width": 390, "height": 760})
         errors = []
         pg.on("pageerror", lambda e: errors.append(str(e)))
-        await pg.goto(PAGE)
-        await pg.wait_for_timeout(500)
-        for n in range(3):
-            r = await pg.evaluate(BOT, n)
-            ok &= bool(r["win"])
-            print(f"스테이지 {n+1} 길:", "통과" if r["win"] else "막힘", r["suns"])
-            print(f"스테이지 {n+1} 보스:", await pg.evaluate(AI, n))
+        for q in ("", "?preview"):  # 본 게임 3개, 미리보기 층
+            await pg.goto(PAGE + q)
+            await pg.wait_for_timeout(500)
+            for n, f in enumerate(await pg.evaluate("__dev.FL")):
+                r = await pg.evaluate(f"({BOT})({n})")
+                ok &= bool(r["win"])
+                print(f"{q} {f['n']}층 길:", "통과" if r["win"] else "막힘", r["suns"])
+                if f["m"] == f["th"]:  # 보스가 있는 맵
+                    print(f"{q} {f['n']}층 보스:", await pg.evaluate(AI, n))
         await b.close()
     print("스크립트 오류:", errors or "없음")
     raise SystemExit(0 if ok and not errors else 1)
