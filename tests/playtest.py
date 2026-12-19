@@ -11,7 +11,7 @@ from playwright.async_api import async_playwright
 PAGE = (pathlib.Path(__file__).resolve().parent.parent / "index.html").as_uri()
 
 BOT = r'''(n,ms=60000,seg=null)=>{const D=__dev;window.__hold=1;D.play(n);const A=[[1,0],[1,1],[0,0],[0,1],[-1,1],[-1,0]];
-const s0=D.s,L=s0.L;L.en.length=0;L.zap.length=0;if(L.gate){L.arena=null;L.gate.lock=0}
+const s0=D.s,L=s0.L;L.en.length=0;L.zap.length=0;if(L.wall){for(let y=2;y<11;y++)L.m[y][L.wall]='.';L.wall=0}if(L.gate){L.arena=null;L.gate.lock=0}
 let goalX=L.gate?L.gate.x+6:108*32;let best=0;const suns={};
 const snap=()=>{const s=D.s;return{p:{...s.p,on:s.p.on?L.mv.indexOf(s.p.on):-1},t:s.t,cr:{...s.crumb}}};
 const rest=q=>{const p={...q.p};p.on=q.p.on>=0?L.mv[q.p.on]:null;D.set({p,t:q.t,cr:{...q.cr},hearts:3,mode:'play'});
