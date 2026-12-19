@@ -112,7 +112,7 @@ try{const s=JSON.parse(localStorage.getItem('ubi-save'));if(s&&Array.isArray(s.s
 const store=()=>{try{localStorage.setItem('ubi-save',JSON.stringify(save))}catch(e){}};
 
 /* ========== 캐릭터 ==========
- 키 인턴(key)과 복실이(bok) 중 하나를 고르면 다른 쪽이 갇혀서 구출 대상이 된다. */
+ 키인턴(key)과 복실이(bok) 중 하나를 고르면 다른 쪽이 갇혀서 구출 대상이 된다. */
 const NEW=/[?&]preview\b/.test(location.search); // 주소에 ?preview를 붙이면 아이템 3종(커피, 컵라면, 에너지드링크) 미리보기
 const fluff=()=>NEW&&who()==='bok',GL=()=>fluff()?120:66; // 미리보기: 복실이는 폭신한 털(활공 66→120프레임, 낙하 1.5→1)
 const PERK={key:'빠른 발',bok:'긴 활공'};
@@ -125,9 +125,9 @@ if(NEW&&!save.pv){const o=(a,z)=>({4:a?.[0]||z,8:a?.[1]||z,12:a?.[2]||z});save.p
 if(NEW&&save.pv.v!==2){for(const k in save.pv.best)if(save.pv.best[k])delete save.pv.best[k].s;save.pv.open=min(save.pv.open,5);save.pv.v=2} // 시간 점수가 바뀌어 최고 점수만 새로 시작
 let fl=0,pickF=0;const sv=()=>NEW?save.pv:save,ix=(i=fl)=>NEW?FL[i].n:i; // 지금 층(FL 번호), 층 고르기 화면, 저장 칸
 const fname=i=>NEW?FL[i].n+'층 '+(FL[i].nm||tx('s'+FL[i].th)):tx('s'+i);
-const WHO={key:'키 인턴',bok:'복실이'},PS=['idle','run1','run2','jump','glide','hurt'],RS=['caged','free'];
+const WHO={key:'키인턴',bok:'복실이'},PS=['idle','run1','run2','jump','glide','hurt'],RS=['caged','free'];
 const who=()=>save.who==='bok'?'bok':'key',mate=()=>who()==='key'?'bok':'key';
-const jo=(s,a,b)=>{const k=s.charCodeAt(s.length-1)-44032;return s+(k>=0&&k<11172&&k%28?a:b)}; // 받침: 키 인턴과, 복실이와
+const jo=(s,a,b)=>{const k=s.charCodeAt(s.length-1)-44032;return s+(k>=0&&k<11172&&k%28?a:b)}; // 받침: 키인턴과, 복실이와
 
 /* ========== 교체용 그림과 문구 ==========
  그림 칸: [이름, 그룹, [id, 이름]]. 기본 그림은 art/ 폴더의 PNG(ART), 없으면 아래 그리기 함수가 그린다. */
@@ -140,7 +140,7 @@ const TX={title:['게임 제목','공주 구하기'],intro:['첫 화면 이야�
 const IMG={},SRC={},ART={};let cfg={t:{},z:{}}; // IMG: 이 기기에서 바꾼 그림, ART: art/ 폴더 기본 그림
 /* art/ 폴더 기본 그림. 파일을 넣고 이름을 여기에 적으면 모든 사람에게 보인다 */
 const ART_FILES=[...['key','bok'].flatMap(w=>['idle','run1','run2','jump','hurt','caged','free'].map(k=>w+'_'+k)),...[0,1,2].flatMap(i=>['fly','slam','stun'].map(k=>'k'+i+'_'+k)),'urgent','key_desk','bok_desk',...(NEW?['foe_j','foe_f','foe_b','foe_u','foe_d','foe_x','foe_pin','item_coin','item_key','item_coffee','item_ramen','item_drink']:[])];
-const artSrc=id=>'art/'+id.replace(/^key_/,'cap_')+(NEW&&/_desk$|^k[02]_|^bok_/.test(id)?'3':'')+'.png'; // 키 인턴은 검은 모자(cap_*)가 기본. 모자 없는 그림은 key_*로 남겨 둠
+const artSrc=id=>'art/'+id.replace(/^key_/,'cap_')+(NEW&&/_desk$|^k[02]_|^bok_/.test(id)?'3':'')+'.png'; // 키인턴은 검은 모자(cap_*)가 기본. 모자 없는 그림은 key_*로 남겨 둠
 try{const q=JSON.parse(localStorage.getItem('game-cfg'));if(q)cfg={t:q.t||{},z:q.z||{},px:q.px}}catch(e){}
 const dot=()=>cfg.px!==0,small=im=>dot()&&im.height<=160&&c===low;
 const tx=k=>(cfg.t[k]||TX[k][1]).replace(/\{상대(와|를)?\}/g,(_,j)=>{const n=WHO[mate()];return j==='와'?jo(n,'과','와'):j==='를'?jo(n,'을','를'):n}),keepCfg=()=>{try{localStorage.setItem('game-cfg',JSON.stringify(cfg))}catch(e){}};
@@ -368,7 +368,7 @@ function step(){
  /* 플레이어 */
  const ax=(key.r?1:0)-(key.l?1:0);
  if(p.on&&p.on.dx!=null){p.x+=p.on.dx;p.y+=p.on.dy}
- const fast=NEW&&who()==='key',vm=fast?4.2:3.7; // 미리보기: 키 인턴은 빠른 발(최고 속도 3.7→4.2)
+ const fast=NEW&&who()==='key',vm=fast?4.2:3.7; // 미리보기: 키인턴은 빠른 발(최고 속도 3.7→4.2)
  const wet=p.g&&!p.on&&at(floor((p.x+9)/T),floor((p.y+p.h+2)/T))==='w';if(ax){p.vx+=ax*(wet?.16:p.g?.38:.3)*(fast?1.12:1);if(ax*p.vx<0)p.vx+=ax*(wet?.04:.35);p.f=ax}else p.vx*=wet?.985:p.g?.8:.94;
  p.vx=clamp(p.vx,-vm,vm);if(abs(p.vx)<.08)p.vx=0;
  if(jBuf>0)jBuf--;
@@ -887,7 +887,7 @@ const time=()=>{const s=floor(frames/60);return floor(s/60)+'분 '+s%60+'초'};
 function play(n,keep){pickF=0;if(!keep)load(n);mode='play';key.l=key.r=key.j=0;show()}
 const face=(el,w)=>{const im=art(w,'idle'),x=el.getContext('2d');if(im){el.width=im.width;el.height=im.height;x.imageSmoothingEnabled=false;x.drawImage(im,0,0)}else{el.width=el.height=180;thumb(w,'idle',el)}};
 const pick=w=>{if(who()===w){showOff();return}save.who=w;store();show();$('who').querySelector('[aria-pressed=true]')?.focus();showOff()};
-function whoRow(){ // 첫 화면: 키 인턴과 복실이 고르기
+function whoRow(){ // 첫 화면: 키인턴과 복실이 고르기
  const W=$('who');W.textContent='';
  for(const w in WHO){const b=document.createElement('button');b.setAttribute('aria-pressed',w===who());b.innerHTML=`<canvas></canvas><span>${esc(WHO[w])}${NEW?`<small style="display:block;font-size:12px;opacity:.8;margin-top:2px">${PERK[w]}</small>`:''}</span>`;face(b.firstChild,w);b.onclick=()=>{audio();pick(w)};W.append(b)}}
 function show(){
