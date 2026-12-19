@@ -456,10 +456,11 @@ function dither(){ // 배경만 색 단계를 줄이고 바둑판 무늬로 섞�
  for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i+=4){const b=(BY[(y&3)*4+(x&3)]+.5)*.5;a[i]=((a[i]+b)/8|0)*8;a[i+1]=((a[i+1]+b)/8|0)*8;a[i+2]=((a[i+2]+b)/8|0)*8}
  low.putImageData(d,0,0)}
 function back(cx,n){backArt(cx,n);if(c===low&&!(one('bg_'+n)&&mode!=='title'))dither()}
+const TK=-47; // 첫 화면 가구 위치(새장 뒤가 빈 벽이 되게). 첫 화면 배경은 흐르지 않고 화면 가운데 기준으로 고정
 function backArt(cx,n){
  if(one('bg_'+n)&&mode!=='title'){cover(one('bg_'+n),cx*.3);return}
  const S=STG[n],G=vh-96,L2=n===2,g=c.createLinearGradient(0,0,0,G);g.addColorStop(0,S.sky[0]);g.addColorStop(1,S.sky[1]);c.fillStyle=g;c.fillRect(0,0,vw,vh);
- const rep=(P,f,fn2)=>{const o=cx*f;for(let i=floor(o/P)-1;i*P-o<vw+P;i++)fn2(i*P-o,i)};
+ const rep=(P,f,fn2)=>{const o=mode==='title'?(f===.3?129:f===.5?TK:0)-vw/2:cx*f;for(let i=floor(o/P)-1;i*P-o<vw+P;i++)fn2(i*P-o,i)};
  if(L2&&!sunny)ci(vw*.7-cx*.02,G*.62,44,'#ffd08a');
  if(sunny>0){c.globalAlpha=sunny;const k=c.createLinearGradient(0,0,0,vh);k.addColorStop(0,'#2f9be0');k.addColorStop(1,'#ffe9a8');c.fillStyle=k;c.fillRect(0,0,vw,vh);
   const sx=vw*.24,sy=G*.36;sunRay(sx,sy,50,16,t*.004,'#ffd95a');ci(sx,sy,32,'#ffc928');
@@ -573,7 +574,8 @@ function hud(){
 }
 function poster(){
  if(one('bg_title')){cover(one('bg_title'));return}
- sunny=0;back(t*.4,2);const cx=vw/2,vr=$('view').getBoundingClientRect(),ab=(($('who').hidden?$('acts'):$('who')).getBoundingClientRect().top-vr.top)/vr.height*vh,gy=min(vh*.78,ab-30);
+ const cx=vw/2,vr=$('view').getBoundingClientRect(),ab=(($('who').hidden?$('acts'):$('who')).getBoundingClientRect().top-vr.top)/vr.height*vh,gy=min(vh*.78,ab-30);
+ sunny=0;const oh=vh;vh=gy+98;back(0,2);vh=oh; // 가구 밑단(vh-96)을 첫 화면 바닥(gy+2)에 맞춘다
  const bs={st:'fly',fl:0};p=p||{x:0};const kx=cx+min(vw*.2,150),z=clamp(vh/480,.9,1.35),ky=gy-62*z;
  c.save();c.translate(kx,ky+sin(t*.03)*6);c.scale(z,z);c.scale(.86,.86);const ox=p.x;p.x=-160;king(0,0,bs,t,2);p.x=ox;c.restore();
  const hx=cx-min(vw*.27,190);rr(0,gy+2,vw,vh,0,'#5d3529');rr(0,gy+2,vw,9,0,'#c8303c');rr(0,gy+11,vw,3,0,'#f0b63c');
@@ -632,7 +634,7 @@ function show(){
  const P=$('panel'),m=mode;document.body.classList.toggle('menu',m!=='play');P.hidden=m==='play';P.className=m==='title'?'':'mid';$('pau').style.display=m==='play'?'':'none';$('acts').textContent='';$('who').hidden=m!=='title';if(m==='play')return;
  const set=(a,b)=>{$('ttl').textContent=a;$('msg').textContent=b};
  const n=Object.values(got).filter(v=>v==='S').length,res=`하트 ${coins}개 · ${tx('item')} ${n}/3 · ${time()}`,home=()=>{mode='title';show()};
- if(m==='title'){set(tx('title'),tx('intro')+(NEW?'\n[미리보기] 커피 · 컵라면 · 에너지드링크':''));whoRow();const o=min(2,save.open-1);btn(`${o?'이어서 하기':'모험 시작'}<small>${esc(jo(WHO[mate()],'을','를'))} 구하러 가자!</small>`,()=>play(o),'go');STG.forEach((s,i)=>{const b=btn(`${esc(tx('s'+i))}<small>${i<save.open?esc(tx('item'))+' '+save.suns[i]+'/3'+(NEW&&save.best[i]?'<br>최고 '+mmss(save.best[i].f):''):NEW?'테스트로 열림':'잠김'}</small>`,()=>play(i),'st');b.disabled=i>=save.open&&!NEW});if(NEW&&who()==='key'&&ART.cap_idle)btn(save.cap?'테스트: 모자 벗기':'테스트: 모자 쓰기',()=>{save.cap=!save.cap;store();show()},'ed');btn('그림·글 바꾸기',openArt,'ed')}
+ if(m==='title'){set(tx('title'),tx('intro')+(NEW?'\n[미리보기] 커피 · 컵라면 · 에너지드링크':''));whoRow();const o=min(2,save.open-1);btn(`${o?'이어서 하기':'모험 시작'}<small>${esc(jo(WHO[mate()],'을','를'))} 구하러 가자!</small>`,()=>play(o),'go');STG.forEach((s,i)=>{const b=btn(`${esc(tx('s'+i))}<small>${i<save.open?esc(tx('item'))+' '+save.suns[i]+'/3'+(NEW&&save.best[i]?'<br>최고 '+mmss(save.best[i].f):''):NEW?'테스트로 열림':'잠김'}</small>`,()=>play(i),'st');b.disabled=i>=save.open&&!NEW});btn('그림·글 바꾸기',openArt,'ed');if(NEW&&ART.cap_idle)btn(save.cap?'테스트: 모자 벗기':'테스트: 모자 쓰기',()=>{save.cap=!save.cap;store();show()},'ed').style.visibility=who()==='key'?'':'hidden' /* 복실이일 때도 자리는 남겨 메뉴와 바닥 높이가 안 바뀌게 */}
  if(m==='pause'){set('잠깐 쉬는 중','키보드는 ← → 이동, 스페이스 점프');btn('계속하기',()=>play(stage,1),'go');btn('이 스테이지 처음부터',()=>play(stage));if(NEW){btn('테스트: 보스 앞으로',()=>{cpI=L.cp.length-1;hearts=3;load(stage,1);dbg=1;play(stage,1)});if(stage<2)btn('테스트: 다음 스테이지로',()=>play(stage+1))} /* 미리보기 전용 디버그 */btn('처음 화면',home)}
  if(m==='over'){set('앗, 오늘도 야근이에요',cpI>=0?'마지막 정수기에서 다시 출발해요.':'처음부터 다시 출발해요.');btn('다시 도전',()=>{hearts=3;load(stage,1);play(stage,1)},'go');btn('처음 화면',home)}
  if(m==='clear'){set(tx('s'+stage)+' 통과!',res+(NEW?'\n'+recLine():''));btn('다음: '+esc(tx('s'+(stage+1))),()=>play(stage+1),'go');btn('다시 하기',()=>play(stage));btn('처음 화면',home)}
