@@ -52,6 +52,9 @@ canvas{display:block;width:100%;height:100%}
 #lr i.on,#jump.on{transform:translateY(4px);box-shadow:0 1px 0 #150b28;filter:brightness(1.2)}
 #lr svg{width:38px;fill:#fff6dc}
 @media (hover:none),(pointer:coarse){#pad{display:flex}}
+body.ttl #pad{display:none}
+@media (orientation:landscape) and (max-height:560px){body.ttl #panel #msg{white-space:normal}}
+@media (orientation:landscape) and (max-height:320px){body.ttl #msg{display:none}}
 @media (orientation:landscape) and (max-height:560px){
  #pad{position:absolute;inset:auto 0 0 0;height:auto;background:none;border:0;padding:0 22px 14px;pointer-events:none}
  #lr,#jump{pointer-events:auto;opacity:.62}#lr{height:84px}#jump{width:96px;height:96px}
@@ -191,7 +194,7 @@ function build(n){
  cp=(x,y=11)=>L.cp.push({x:x*T,y:y*T,on:false}),
  z=(x,ph=0,y=11)=>L.zap.push({x:x*T+16,y:y*T,ph}),
  office=(w,a)=>{for(let y=0;y<11;y++)m[y][w]='#';L.arena=[a*T,w*T];L.gate={x:(w+(NEW?5:-5))*T,y:11*T,lock:1};if(NEW){L.wall=w;g(w,W-1)}},
- sg=(x,t,u=0)=>L.sign.push({x:x*T,t,u}),
+ sg=(x,t,u=0,w=0)=>L.sign.push({x:x*T,t,u,w}),
  gt=x=>{L.gate={x:x*T,y:11*T,lock:0}}, // 보스 없는 층의 엘리베이터
  wd=(x,w,top,b=11)=>L.wind.push({x:x*T,w:w*T,t:top*T,b:b*T}), // 환풍구 바람: 안에서 점프를 꾹 누르면 우산이 떠오른다
  bl=(a,b,d,y=11)=>{for(let x=a;x<=b;x++)m[y][x]=d>0?'>':'<'}; // 컨베이어 벨트
@@ -203,13 +206,13 @@ function build(n){
   g(0,28);sg(3,'◀ ▶ 로 달려요');sg(9,'길게 누르면 높이 점프');s(6,10,'ooo');s(13,7,'c?c');sg(18,'몬스터는 밟아요');e('j',22);s(29,7,'oo');
   g(31,52);sg(32,'의자를 밟으면 높이!');s(34,10,'J');s(37,5,'=====');s(37,4,'ooooo');s(43,3,'===');s(44,2,'S');e('j',47);s(47,7,'?c?');s(53,7,'ooo');
   g(56,84);cp(58);g(62,68,9);s(62,8,'ooo');e('f',67,8);g(73,75,9);g(76,84,8);s(70,7,'oo');sg(77,'공중에서 꾹! 우산 활공',3);s(86,6,'ooo');s(88,4,'S');s(90,8,'ooo');
-  g(93,167);cp(95);e('j',100);e('j',103);s(102,7,'?H?');s(109,10,'^');g(112,114,9);g(115,118,7);s(115,6,'oooo');s(121,10,'J');s(124,4,'=====');s(124,3,'ooooo');s(131,4,'===');s(132,3,'S');
+  g(93,167);cp(95);e('j',100);e('j',103);s(102,7,'?H?');s(109,10,'^');sg(107,'압정은 밟으면 안 돼요!',0,1);g(112,114,9);g(115,118,7);s(115,6,'oooo');s(121,10,'J');s(124,4,'=====');s(124,3,'ooooo');s(131,4,'===');s(132,3,'S');
   cp(130);e('f',135);e('j',140);s(137,7,'c?c?c');s(144,10,'^^');s(144,7,'oo');e('b',150,7);s(153,9,'====');s(153,8,'oooo');gt(161);
  }else if(n==='f2'){ // 2층: 환풍구 바람
   g(0,27);s(6,10,'ooo');e('j',13);sg(16,'바람에서 꾹! 우산이 떠올라요');wd(23,3,3);for(const y of[9,7,5])s(23,y,'ooo');
   g(28,40,5);s(30,4,'ooo');s(34,1,'?H?');e('j',37,4);g(41,58);cp(43);s(47,7,'c?c');e('f',51);s(55,10,'^');
   wd(62,3,5,14);wd(67,3,5,14);s(62,7,'ooo');s(67,6,'ooo');s(68,3,'S');
-  g(72,92);cp(74);s(78,7,'?c?');e('u',82);s(86,10,'^');e('j',90);wd(94,3,3,14);for(const y of[9,7,5])s(94,y,'ooo');
+  g(72,92);cp(74);s(78,7,'?c?');e('u',82);sg(80,'이 압정도 밟으면 안 돼요!',0,1);s(86,10,'^');e('j',90);wd(94,3,3,14);for(const y of[9,7,5])s(94,y,'ooo');
   g(98,110,6);s(100,5,'ooo');e('b',105,3);s(108,3,'S');g(111,130);cp(113);e('f',117);s(119,7,'c?H?c');e('j',126);
   mv(133,9,0,2);wd(138,3,4,14);s(138,6,'ooo');mv(143,8,0,2,3,2);s(143,5,'ooo');
   g(147,203);cp(149);e('u',153);s(151,7,'?c?');wd(157,3,3);s(157,8,'ooo');g(161,165,6);s(161,5,'ooooo');s(163,3,'S');
@@ -345,6 +348,9 @@ function bolt(x,y,warn=48){bolts.push({x,y,t:0,warn})}
 const mvAt=(m,t)=>{if(m.lp)return[m.a+(t*m.v+m.ph)%m.sp,m.by+sin((t+m.ph)*.05)*2];const s=(t+m.ph*60)*.022;return[m.bx+sin(s)*m.ax,m.by+sin(s)*m.ay]};
 const lzOn=z=>(t+z.ph)%150<70;
 const tbAt=(q,n)=>{let d=n*9;const a=q.y-q.r,b=q.x2-q.x;if(d<a)return[q.x,q.y-d];d-=a;if(d<b)return[q.x+d,q.r];return[q.x2,min(q.y2,q.r+d-b)]}; // 기송관 속 위치
+function gateStep(){const q=L.gate;if(!NEW||!q||q.lock)return; // 미리보기: 다가가면 문이 열리며 빛이 쏟아진다
+ if(q.fl>0)q.fl--;if(!q.o){if(!(L.wall?L.op>=70:abs(p.x-q.x)<280))return;q.fl=45;sfx.open();for(let i=0;i<12;i++)parts.push({x:q.x+34+(random()-.5)*30,y:q.y-10-random()*70,vx:(random()-.5)*3.5,vy:-.4-random()*1.4,r:1.5+random()*2,a:1,up:1,col:i%2?'#fff6dc':'#ffd95a'})}
+ q.o=min(24,(q.o||0)+.8)}
 function step(){
  t++;banner>0&&banner--;
  if(shake>0)shake--;
@@ -352,7 +358,7 @@ function step(){
  for(let i=pops.length;i--;){pops[i].y-=.7;if(--pops[i].a<=0)pops.splice(i,1)}
  for(const m of L.mv){const[nx,ny]=mvAt(m,t),wrap=m.lp&&m.x!=null&&nx<m.x;m.dx=wrap?0:nx-(m.x??nx);m.dy=ny-(m.y??ny);m.x=nx;m.y=ny;if(wrap&&p.on===m)p.on=null}
  if(endT){endStep();return}
- if(clearT){clearT++;p.vx=1.6;p.vy+=.5;p.run+=.2;p.f=1;move(p);if(p.x>L.gate.x+34)p.x=L.gate.x+34;
+ if(clearT){clearT++;gateStep();p.vx=1.6;p.vy+=.5;p.run+=.2;p.f=1;move(p);{const q=L.gate.x+(NEW?39:34);if(p.x>q){p.x=q;if(NEW)p.vx=0}}
   if(NEW){if(clearT===2)jBuf=0;if(jBuf>0&&clearT>C0&&clearT<CE)clearT=CE; // 점프를 누르면 바로 끝까지
    if(clearT>=C0&&clearT<CE&&clearT%3===0&&(clearT-C0)%CP<CP-5&&PTS()[floor((clearT-C0)/CP)][1])tone(700+(clearT-C0)*7,0,.04,'square',.06);
    if(clearT===CE){const x=L.gate.x+34,y=L.gate.y-134;seq([1319,1760],.1,'triangle',.22);shake=5;for(const q of[-1,1])puff(x+q*40,y,8,'#ffc928',3,4)}jBuf=0}
@@ -429,6 +435,7 @@ function step(){
  for(let i=shots.length;i--;){const q=shots[i];q.x+=q.vx;q.y+=q.vy;q.n++;if(q.n>260||q.y>11*T-4){puff(q.x,q.y,4,'#fff',2,3);shots.splice(i,1);continue}if(hit(p,{x:q.x-8,y:q.y-8,w:16,h:16})){shots.splice(i,1);hurt()}}
  if(L.arena)bossStep();
  /* 문 */
+ gateStep();
  if(L.gate&&!L.gate.lock&&p.x>L.gate.x+6&&p.g){clearT=1;sfx.win();const n=Object.values(got).filter(v=>v==='S').length;const V=sv();V.suns[ix()]=max(V.suns[ix()]||0,n);V.open=max(V.open,NEW?FL[min(fl+1,FL.length-1)].n:min(3,stage+2));store();rec()}
  follow();
 }
@@ -711,14 +718,25 @@ function draw(){
  const k=sc*PX;c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.imageSmoothingEnabled=false;c.drawImage(q,0,0,w*k,h*k);
  for(const[m,a,fn]of late){c.setTransform(m.a*k,0,0,m.d*k,m.e*k,m.f*k);c.globalAlpha=a;fn()}c.globalAlpha=1;
 }
+const glow=(x,y,r,a,rgb)=>{const g=c.createRadialGradient(x,y,4,x,y,r);g.addColorStop(0,`rgba(${rgb},${a})`);g.addColorStop(.45,`rgba(${rgb},${a*.55})`);g.addColorStop(1,`rgba(${rgb},0)`);return g};
+const beam=(...q)=>{c.beginPath();for(let i=0;i<q.length;i+=2)c.lineTo(q[i],q[i+1]);c.closePath();c.fill()};
+function gateLight(x,y,o,f){ // 열린 문에서 쏟아지는 빛줄기. x 문 가운데, y 바닥, o 열린 정도(0~24), f 막 열린 순간의 번쩍임
+ const k=o/24,hot=1+f/45*.8,rgb=stage?'255,222,120':'255,176,30',Y=y-42,r=(stage?185:200)+f*1.5;
+ c.fillStyle=glow(x,Y,r*.8,min(.95,.5*k*hot),rgb);beam(x-r,y-r,x+r,y-r,x+r,y,x-r,y);
+ c.fillStyle=glow(x,Y,r,min(1,(stage?.75:.9)*k*hot),rgb);
+ for(let i=0;i<9;i++){const a=-Math.PI*(.03+i*.94/8)+sin(t*.011+i*1.7)*.05,w=.055+.03*sin(t*.028+i*2.3);beam(x+cos(a-.5)*14,Y+sin(a-.5)*14,x+cos(a-w)*r,Y+sin(a-w)*r,x+cos(a+w)*r,Y+sin(a+w)*r,x+cos(a+.5)*14,Y+sin(a+.5)*14)}}
+function gateFront(x,y,o,f){ // 문 앞으로 번지는 빛: 문틀의 환한 테두리, 바닥에 깔리는 빛, 떠다니는 빛가루
+ const k=o/24,rgb=stage?'255,236,170':'255,214,90';c.fillStyle=glow(x,y-42,78,.5*k*(1+f/45),rgb);beam(x-78,y-112,x+78,y-112,x+78,y,x-78,y);
+ for(const[w,a]of[[1,.4],[.6,.45]]){c.globalAlpha=k*a;po(stage?'#ffe9a0':'#fff0b0',x-o-6*w,y,x+o+6*w,y,x+(o+64)*w,y+30,x-(o+64)*w,y+30)}
+ for(let i=0;i<8;i++){const u=(t*.6+i*13)%100;c.globalAlpha=k*.9*sin(u/100*Math.PI);rr(x+sin(i*2.4)*(o+44)+sin(u*.06+i)*5,y-6-u*.95,3,3,0,'#fffbe0')}c.globalAlpha=1}
 function scene(){
  if(mode==='title'){poster();return}
  camY=c===low?H*T-low.canvas.height*PX:H*T-vh;back(cam,stage);
  c.save();c.translate(-(c===low?Math.round(cam/PX)*PX:cam)+(shake?sin(shake*9)*shake*.4:0),-camY+(shake?cos(shake*7)*shake*.4:0));
- for(const s of L.sign){const y=(11-s.u)*T;c.font='15px Galmuri11,sans-serif';const w=c.measureText(s.t).width+20;if(s.x+w<cam||s.x>cam+vw)continue;const by=y-176;rr(s.x,by,w,30,9,'#fff6dc');po('#fff6dc',s.x+16,by+28,s.x+28,by+28,s.x+18,by+38);label(s.t,s.x+10,by+20,15,'#3b1d3a','left')}
+ for(const s of L.sign){const y=(11-s.u)*T;c.font='15px Galmuri11,sans-serif';const w=c.measureText(s.t).width+20;if(s.x+w<cam||s.x>cam+vw)continue;const by=y-176;rr(s.x,by,w,30,9,'#fff6dc');po('#fff6dc',s.x+16,by+28,s.x+28,by+28,s.x+18,by+38);label(s.t,s.x+10,by+20,15,s.w?'#c8202f':'#3b1d3a','left')}
  if(NEW&&L.arena)slides();
  for(const q of L.cp){if(q.on){c.globalAlpha=.3;ci(q.x,q.y-50,34+sin(t*.1)*2,'#8fe6ff');c.globalAlpha=1}rr(q.x-13,q.y-42,26,42,3,q.on?'#eef6ff':'#a9a4c2');rr(q.x-9,q.y-34,18,12,1,'#3a3548');rr(q.x-6,q.y-31,4,5,0,'#3a9fd0');rr(q.x+2,q.y-31,4,5,0,'#e8483f');rr(q.x-11,q.y-70,22,28,6,q.on?'#4fc3ee':'#6a6484');rr(q.x-8,q.y-66,5,18,2,q.on?'#d4f4ff':'#8f8aa8')}
- if(L.gate){const{x,y,lock}=L.gate,o=lock?0:NEW&&clearT>70?max(0,24-(clearT-70)*1.6):min(24,(L.gate.o=(L.gate.o||0)+.6));rr(x-8,y-104,84,104,3,'#8a93a8');rr(x,y-84,68,84,0,'#fff0b8');rr(x,y-84,33-o,84,0,'#c9ced9');rr(x+35+o,y-84,33-o,84,0,'#b5bccb');rr(x+4,y-80,4,76,0,'#e6eaf2');rr(x+16,y-100,36,12,2,'#1d1a28');if(!(NEW&&clearT>=C0&&clearT<CE&&clearT%12<6))po(lock?'#e8483f':'#7df0a0',x+34,y-98,x+41,y-90,x+27,y-90);
+ if(L.gate){const{x,y,lock}=L.gate,o=lock?0:NEW&&clearT>70?max(0,24-(clearT-70)*1.6):NEW?L.gate.o||0:min(24,(L.gate.o=(L.gate.o||0)+.6));if(NEW&&o>0)gateLight(x+34,y,o,L.gate.fl||0);rr(x-8,y-104,84,104,3,'#8a93a8');rr(x,y-84,68,84,0,'#fff0b8');rr(x,y-84,33-o,84,0,'#c9ced9');rr(x+35+o,y-84,33-o,84,0,'#b5bccb');rr(x+4,y-80,4,76,0,'#e6eaf2');rr(x+16,y-100,36,12,2,'#1d1a28');if(!(NEW&&clearT>=C0&&clearT<CE&&clearT%12<6))po(lock?'#e8483f':'#7df0a0',x+34,y-98,x+41,y-90,x+27,y-90);
   if(NEW){const m=x+34,on=clearT>=C0,i=floor((clearT-C0)/CP),done=clearT>=CE;rr(m-58,y-164,116,56,4,'#5d6680');rr(m-56,y-164,112,52,4,'#c9ced9');rr(m-51,y-159,102,42,2,'#14101e'); // 층 표시판: 다 타면 점수가 올라간다
    if(!on)label(FL[fl].n+'층',m,y-129,24,lock?'#8f3a2a':'#ffb02e','center');
    else{label(done?(newSc?'최고 점수!':'점수'):PTS()[i][0],m,y-147,10,done&&newSc?'#7df0a0':'#c98a3f','center');label(String(rolled()).padStart(5,'0'),m,y-121,21,done&&clearT%16<8?'#fff6dc':'#ffb02e','center')}}}
@@ -745,7 +763,10 @@ function scene(){
   c.globalAlpha=.3;ci(fx,fy-22,34,'#ff8a2a');c.globalAlpha=1;
   for(let i=0;i<7;i++){const x=fx-24+i*8,m=1-abs(i-3)/4;fire(x,(34+30*m)+9*sin(t*.45+i*2.1),8,'#ff6a1a')}
   for(let i=0;i<6;i++){const x=fx-20+i*8,m=1-abs(i-2.5)/3.5;fire(x,(26+22*m)+7*sin(t*.55+i*1.7),6,'#ffd23a')}}
- if(!(p.inv>0&&p.inv<900&&p.inv%8<4&&mode==='play')&&!(p.pow>0&&p.pow<60&&p.pow%8<4)&&!(clearT>70)&&!p.tb)hero(p.x+9,p.y+p.h,{...p,mv:abs(p.vx)>.3});
+ if(NEW&&L.gate&&!L.gate.lock&&L.gate.o>0){const o=clearT>70?max(0,24-(clearT-70)*1.6):L.gate.o;if(o>0)gateFront(L.gate.x+34,L.gate.y,o,L.gate.fl||0)}
+ if(!(p.inv>0&&p.inv<900&&p.inv%8<4&&mode==='play')&&!(p.pow>0&&p.pow<60&&p.pow%8<4)&&!(clearT>(NEW?85:70))&&!p.tb)hero(p.x+9,p.y+p.h,{...p,mv:abs(p.vx)>.3});
+ if(NEW&&clearT&&L.gate){const{x,y}=L.gate,o=clearT>70?max(0,24-(clearT-70)*1.6):L.gate.o||0; // 엘리베이터 안: 오른쪽 문과 벽이 몸을 가리고, 닫힐 때는 왼쪽 문도 앞을 지난다
+  rr(x+35+o,y-84,33-o,84,0,'#b5bccb');rr(x+35+o,y-84,2,84,0,'#8a93a8');rr(x+68,y-104,8,104,3,'#8a93a8');rr(x+68,y-90,3,90,0,'#6f7890');if(clearT>70){rr(x,y-84,33-o,84,0,'#c9ced9');rr(x+4,y-80,4,76,0,'#e6eaf2')}}
  for(const q of parts){c.globalAlpha=clamp(q.a,0,1);ci(q.x,q.y,q.r,q.col)}c.globalAlpha=1;
  const urg=one('urgent');if(urg){ // V3(Codex): 보스 착지 충격파 → 양쪽으로 날아가는 "긴급 업무" 메일. 충돌 영역(18×18)·속도·피해는 그대로
   if(boss&&boss.st==='slam'){const X=boss.x+56,Y=11*T;rr(X-56,Y-6,112,6,0,'#fb2043'); // 내려찍기 예고: 바닥 붉은 띠, 양쪽 화살표, 말풍선
@@ -812,7 +833,7 @@ function poster(){
  if(one('bg_title')){cover(one('bg_title'));return}
  const cx=vw/2,vr=$('view').getBoundingClientRect(),ab=(($('who').hidden?$('acts'):$('who')).getBoundingClientRect().top-vr.top)/vr.height;if(!pickF||!abR)abR=ab;const gy=min(vh*.78,abR*vh-30);
  sunny=0;const oh=vh;vh=gy+98;back(0,NEW?1:2);vh=oh; // 가구 밑단(vh-96)을 첫 화면 바닥(gy+2)에 맞춘다
- const bs={st:'fly',fl:0};p=p||{x:0};const kx=cx+min(vw*.2,150),z=clamp(vh/480,.9,1.35),ky=gy-62*z;
+ const bs={st:'fly',fl:0};p=p||{x:0};let kx=cx+min(vw*.2,150),z=clamp(vh/480,.9,1.35),ky=gy-62*z;if(NEW&&!pickF){const q=($('msg').getBoundingClientRect().bottom-vr.top)/vr.height*vh+(dot()?112:112*z)-ky;if(q>0){ky+=min(q,44);kx=min(vw-62,kx+q*1.5)}} // 작은 폰: 보스가 글자를 피해 오른쪽 아래로
  c.save();c.translate(kx,ky+sin(t*.03)*6);c.scale(z,z);c.scale(.86,.86);const ox=p.x;p.x=-160;king(0,0,bs,t,NEW?0:2);p.x=ox;c.restore();
  const hx=cx-min(vw*.27,190);{const S=STG[NEW?1:2];rr(0,gy+2,vw,vh,0,S.dirt);rr(0,gy+2,vw,9,0,S.top);rr(0,gy+11,vw,3,0,S.edge)}
  if(demo){c.save();c.translate(hx,gy+1);if(!dot()){c.scale(1.6*z,1.6*z)}demoDraw(demo);c.restore()}else{c.save();c.translate(hx,gy+1);c.scale(1.6*z,1.6*z);hero(0,0,{f:1,g:1,run:0,mv:0,open:0});c.restore()}
@@ -870,7 +891,7 @@ function whoRow(){ // 첫 화면: 키 인턴과 복실이 고르기
  const W=$('who');W.textContent='';
  for(const w in WHO){const b=document.createElement('button');b.setAttribute('aria-pressed',w===who());b.innerHTML=`<canvas></canvas><span>${esc(WHO[w])}${NEW?`<small style="display:block;font-size:12px;opacity:.8;margin-top:2px">${PERK[w]}</small>`:''}</span>`;face(b.firstChild,w);b.onclick=()=>{audio();pick(w)};W.append(b)}}
 function show(){
- const P=$('panel'),m=mode;document.body.classList.toggle('menu',m!=='play');P.hidden=m==='play';P.className=m==='title'?'':'mid';$('pau').style.display=m==='play'?'':'none';$('acts').textContent='';$('who').hidden=m!=='title';$('dev').hidden=!NEW||m!=='title'||!!pickF;if(m!=='title')demo=null;if(m==='play')return;
+ const P=$('panel'),m=mode;document.body.classList.toggle('menu',m!=='play');document.body.classList.toggle('ttl',NEW&&m==='title');P.hidden=m==='play';P.className=m==='title'?'':'mid';$('pau').style.display=m==='play'?'':'none';$('acts').textContent='';$('who').hidden=m!=='title';$('dev').hidden=!NEW||m!=='title'||!!pickF;if(m!=='title')demo=null;if(m==='play')return;
  const set=(a,b)=>{$('ttl').textContent=a;$('msg').textContent=b};
  const n=Object.values(got).filter(v=>v==='S').length,res=`하트 ${coins}개 · ${tx('item')} ${n}/3 · ${time()}`,home=()=>{mode='title';show()};
  $('acts').classList.toggle('fl',m==='title'&&!!pickF);
