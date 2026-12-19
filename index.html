@@ -183,14 +183,14 @@ const STG=[
  {name:'꼭대기 임원실',w:124,top:'#c8303c',dirt:'#5d3529',dk:'#45251d',edge:'#f0b63c',sky:['#4a1c4e','#f58a4b'],bd:['#7a2f55','#5a2048'],lit:'#ffce6b',wall:'#5a2230',wd:'#471a27',tr:'#a8762f',fu:['#38141c','#6b3328','#2b0f16'],scr:'#f0b63c',cab:'#4d2620'}];
 const MW={f1:168,f2:204,f3:207,f5:212,f6:216,f7:214,f9:218,f10:220,f11:222}; // 새 층 맵 너비
 function build(n){
- const W=MW[n]||STG[n].w,m=Array.from({length:H},()=>Array(W).fill('.')),L={W,m,en:[],mv:[],zap:[],wind:[],lz:[],tb:[],dark:0,sign:[],cp:[],gate:null};
+ const W=MW[n]||STG[n].w+(NEW&&n<2?10:0),m=Array.from({length:H},()=>Array(W).fill('.')),L={W,m,en:[],mv:[],zap:[],wind:[],lz:[],tb:[],dark:0,sign:[],cp:[],gate:null};
  const g=(a,b,t=11)=>{for(let x=a;x<=b&&x<W;x++)for(let y=t;y<H;y++)m[y][x]='#'},
  s=(x,y,str)=>{[...str].forEach((k,i)=>{if(k!==' ')m[y][x+i]=k})},
  e=(k,x,y=10)=>L.en.push({k,x:x*T,y:y*T}),
  mv=(x,y,ax,ay,w=3,ph=0)=>L.mv.push({bx:x*T,by:y*T,ax:ax*T,ay:ay*T,w:w*T,ph}),
  cp=(x,y=11)=>L.cp.push({x:x*T,y:y*T,on:false}),
  z=(x,ph=0,y=11)=>L.zap.push({x:x*T+16,y:y*T,ph}),
- office=(w,a)=>{for(let y=0;y<11;y++)m[y][w]='#';L.arena=[a*T,w*T];L.gate={x:(w-5)*T,y:11*T,lock:1}},
+ office=(w,a)=>{for(let y=0;y<11;y++)m[y][w]='#';L.arena=[a*T,w*T];L.gate={x:(w+(NEW?5:-5))*T,y:11*T,lock:1};if(NEW){L.wall=w;g(w,W-1)}},
  sg=(x,t,u=0)=>L.sign.push({x:x*T,t,u}),
  gt=x=>{L.gate={x:x*T,y:11*T,lock:0}}, // 보스 없는 층의 엘리베이터
  wd=(x,w,top,b=11)=>L.wind.push({x:x*T,w:w*T,t:top*T,b:b*T}), // 환풍구 바람: 안에서 점프를 꾹 누르면 우산이 떠오른다
@@ -357,7 +357,7 @@ function step(){
    if(clearT>=C0&&clearT<CE&&clearT%3===0&&(clearT-C0)%CP<CP-5&&PTS()[floor((clearT-C0)/CP)][1])tone(700+(clearT-C0)*7,0,.04,'square',.06);
    if(clearT===CE){const x=L.gate.x+34,y=L.gate.y-134;seq([1319,1760],.1,'triangle',.22);shake=5;for(const q of[-1,1])puff(x+q*40,y,8,'#ffc928',3,4)}jBuf=0}
   if(clearT===(NEW?CE+55:100)){mode='clear';show()}return}
- if(L.gate||!beat&&boss?.st!=='die'){frames++;if(NEW&&frames%60===0){const q=left();if(q>0&&q<=10)tone(880,0,.05,'square',.05);if(frames===L.lim*60)pop(p.x+9,p.y-12,'시간 보너스 끝')}}
+ if(L.gate&&!L.wall||!beat&&boss?.st!=='die'){frames++;if(NEW&&frames%60===0){const q=left();if(q>0&&q<=10)tone(880,0,.05,'square',.05);if(frames===L.lim*60)pop(p.x+9,p.y-12,'시간 보너스 끝')}}
  if(p.tb){const q=L.tb[p.tb-1];p.tn++;const[x,y]=tbAt(q,p.tn);p.x=x-9;p.y=y;if(p.tn*9>=q.d){p.tb=0;p.x=q.x2-9;p.y=q.y2-p.h-2;p.vy=-8.5;p.vx=2.6;p.f=1;p.gl=GL();sfx.spring();puff(q.x2,q.y2,10,'#fff6dc',3,4)}follow();return}
  /* 플레이어 */
  const ax=(key.r?1:0)-(key.l?1:0);
@@ -433,8 +433,12 @@ function step(){
  follow();
 }
 function follow(){
+ if(L.op&&L.op<125){const q=++L.op; // 미리보기: 보스를 이기면 오른쪽 벽이 셔터처럼 올라가고, 화면이 잠깐 엘리베이터 쪽을 비춘다
+  if(q>=24&&q<(stage===1?60:68)&&(q-24)%4===0){const y=10-(q-24)/4;L.m[y][L.wall]='.';puff(L.wall*T+16,y*T+16,5,'#c9ced9',2,3);sfx.box();shake=max(shake,3)}
+  if(q===70){sfx.sun();pop(L.gate.x+34,L.gate.y-172,'엘리베이터가 열렸어요!')}
+  cam+=(clamp(L.gate.x+34-vw*.55,0,L.W*T-vw)-cam)*.08;return}
  let lo=0,hi=L.W*T-vw;if(boss&&L.arena){lo=L.arena[0];hi=max(lo,L.arena[1]+T-vw);if(hi-lo<1)lo=hi=L.arena[1]+T-vw}
- const tx=clamp(p.x+9-vw*.42+p.f*26,lo,hi);cam+=(tx-cam)*.1;if(!boss)cam=clamp(cam,0,L.W*T-vw);
+ const tx=clamp(p.x+9-vw*.42+p.f*26,lo,hi);cam+=(tx-cam)*.1;if(!boss)cam=clamp(cam,0,(L.wall&&!beat?L.arena[1]+T:L.W*T)-vw);
 }
 /* 보스: 스테이지마다 팀장, 부장, 사장. 뒤로 갈수록 체력, 도장 수, 속도가 오른다 */
 const BOSS=[{hp:3,gap:92,n:2,stun:180,wave:2.4,slams:1,thr:0,amp:150},{hp:4,gap:86,n:3,stun:170,wave:2.7,slams:1,thr:1,amp:170},{hp:5,gap:78,n:3,stun:160,wave:2.9,slams:2,thr:2,amp:185}]; // 2026-12-19 2·3번 보스 완화
@@ -458,7 +462,7 @@ function bossStep(){
  else if(B.st==='die'){
   B.y+=.4;shake=4;if(B.n%6===0){puff(B.x+random()*112,B.y+random()*76,8,['#ffc928','#fff','#c9d4ff'][B.n/6%3],5,7);sfx.box()}
   if(princess)sunny=min(.45,B.n/260);
-  if(B.n>120){boss=null;beat=1;puff(B.x+56,B.y+38,40,'#ffc928',8,9);sfx.sun();p.inv=0;if(princess){princess.free=1;princess.ty=G-64;if(desk()){princess.y=princess.ty=G-62;puff(princess.x,G-30,30,'#fff6dc',7,6)}}else{L.gate.lock=0;pop(L.gate.x+34,L.gate.y-120,'엘리베이터가 열렸어요!')}}return}
+  if(B.n>120){boss=null;beat=1;puff(B.x+56,B.y+38,40,'#ffc928',8,9);sfx.sun();p.inv=0;if(princess){princess.free=1;princess.ty=G-64;if(desk()){princess.y=princess.ty=G-62;puff(princess.x,G-30,30,'#fff6dc',7,6)}}else{L.gate.lock=0;if(L.wall)L.op=1;else pop(L.gate.x+34,L.gate.y-120,'엘리베이터가 열렸어요!')}}return}
  if(!hit(p,{x:B.x+10,y:B.y+10,w:B.w-20,h:B.h-10}))return;
  const top=p.vy>0&&p.y+p.h-B.y<34;
  if(B.st==='stun'){if(top){B.hp--;B.fl=30;p.vy=-11;p.gl=GL();B.n=0;sfx.stomp();shake=10;puff(B.x+56,B.y,18,'#ffc928',6,6);
@@ -765,7 +769,7 @@ function darkness(){const f=frames%480,k=f<170?0:f<200?(f%8<4?.6:0):f>460?(480-f
  c.globalAlpha=k;c.imageSmoothingEnabled=false;c.drawImage(q.canvas,0,0,w*Z,h*Z);c.globalAlpha=1}
 /* 보스전 발표 스크린: 보스 행동에 맞춰 슬라이드가 바뀐다. 글자는 보스 뒤에 깔리도록 저해상도 캔버스에 바로 쓴다 */
 const lt=(s,x,y,z,f,al='center')=>{c.font=z+'px Galmuri11,sans-serif';c.textAlign=al;c.fillStyle=f;c.fillText(s,x,y)};
-function slides(){const[a,b]=L.arena,m=(a+b)/2-(L.gate?44:0),x=m-140,y=118,w=280,h=148,B=boss,st=B?.st,al=st==='aim'||st==='slam',N=BOSS[stage].hp,hp=B?B.hp:beat?0:N;
+function slides(){const[a,b]=L.arena,m=(a+b)/2,x=m-140,y=118,w=280,h=148,B=boss,st=B?.st,al=st==='aim'||st==='slam',N=BOSS[stage].hp,hp=B?B.hp:beat?0:N;
  if(x>cam+vw||x+w<cam)return;c.globalAlpha=.1;po('#ffffff',m-5,20,m+5,20,x+w,y,x,y);c.globalAlpha=1;rr(m-16,8,32,14,3,'#3a3548');ci(m,22,4,'#e6fbff');
  rr(x-10,y-12,w+20,12,3,'#3a3548');rr(x-5,y-2,w+10,h+7,0,'#1d1a28');const bg=al?(t%16<8?'#e8303f':'#c01f30'):st==='stun'?'#2f9d8a':st==='hit'?'#3a3f5c':'#f4f1e6';rr(x,y,w,h,0,bg);ln('#3a3548',2,m,y+h+5,m,y+h+16);ci(m,y+h+18,3,'#c9933f');
  const ttl=['주간 업무 회의','야근 계획 발표','연간 실적 보고'][stage];
@@ -785,6 +789,7 @@ function hud(){
  if(!NEW)txt(String(coins),134,33,20,'#fff6dc','left');
  else{const f=gauge>=GN,z=f?.5+.5*sin(t*.2):0;rr(132,19,86,15,7.5,'#1d1233');rr(135,22,80*gauge/GN,9,4.5,f?'#ff8fb0':'#5fe0d4'); // 하트 회복 게이지
   heart(232,26,11,'#1d1233');heart(232,26,8+z*1.5,f?'#e8483f':'#6a5a7a');txt(f?'예비':'+1',246,31,13,f?'#ffb0c0':'#cfc6e0','left')}
+ if(L.op>=125&&!clearT&&L.gate.x>cam+vw-20&&t%40<26){po('#1d1233',vw-44,vh*.42-19,vw-10,vh*.42,vw-44,vh*.42+19);po('#ffc928',vw-40,vh*.42-12,vw-18,vh*.42,vw-40,vh*.42+12)} // 엘리베이터는 오른쪽
  const n=Object.values(got).filter(v=>v==='S').length;for(let i=0;i<3;i++){c.globalAlpha=i<n?1:.45;one('item_key')?blit(one('item_key'),'_',22+i*24,66,22):keyp(22+i*24,54,.72,i<n?'#ffc928':'#8f8aa8','#1d1233')}c.globalAlpha=1;
  if(boss&&boss.st!=='die'){const up=NEW&&vw>=560?72:0,w=min(up?220:260,vw-(up?395:60)),x=up?max(275,(vw-w)/2):(vw-w)/2;txt(tx(stage<2?'boss'+stage:'boss'),x+w/2,90-up,up?15:17);rr(x-3,97-up,w+6,16,8,'#1d1233');const N=BOSS[stage].hp;for(let i=0;i<N;i++)rr(x+i*w/N+2,100-up,w/N-4,10,4,i<boss.hp?'#e8483f':'#4a2f7a')} // 넓은 화면(미리보기)에서는 보스 얼굴을 가리지 않게 맨 위로
  if(banner>0&&mode==='play'){c.globalAlpha=min(1,banner/30);txt(NEW?fname(fl):(stage+1)+'. '+tx('s'+stage),vw/2,vh*.36,30);c.globalAlpha=1}
