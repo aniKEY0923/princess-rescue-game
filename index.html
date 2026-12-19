@@ -129,7 +129,7 @@ const SLOTS=[...Object.keys(WHO).map(w=>[WHO[w],w,[['idle','대기'],['run1','�
 const TX={title:['게임 제목','공주 구하기'],intro:['첫 화면 이야기','악독한 회사가 {상대를} 야근에 가뒀어요.\n하트를 모아 퇴근시키러 가요!'],boss0:['1번 보스 이름','잔소리 팀장'],boss1:['2번 보스 이름','북부장'],boss:['마지막 보스 이름','악덕 사장'],s0:['스테이지 1 이름','월요일 사무실'],s1:['스테이지 2 이름','야근하는 밤'],s2:['스테이지 3 이름','꼭대기 임원실'],item:['숨은 아이템 이름','열쇠'],bubble:['구출된 친구의 말','드디어 퇴근이다!'],endT:['엔딩 제목','퇴근 성공!'],endM:['엔딩 메시지','{상대와} 함께 회사를 탈출했어요.']};
 const IMG={},SRC={},ART={};let cfg={t:{},z:{}}; // IMG: 이 기기에서 바꾼 그림, ART: art/ 폴더 기본 그림
 /* art/ 폴더 기본 그림. 파일을 넣고 이름을 여기에 적으면 모든 사람에게 보인다 */
-const ART_FILES=[...['key','bok'].flatMap(w=>['idle','run1','run2','jump','hurt','caged','free'].map(k=>w+'_'+k)),...[0,1,2].flatMap(i=>['fly','slam','stun'].map(k=>'k'+i+'_'+k)),'urgent'];
+const ART_FILES=[...['key','bok'].flatMap(w=>['idle','run1','run2','jump','hurt','caged','free'].map(k=>w+'_'+k)),...[0,1,2].flatMap(i=>['fly','slam','stun'].map(k=>'k'+i+'_'+k)),'urgent','key_desk','bok_desk'];
 const artSrc=id=>'art/'+id.replace(/^key_/,'cap_')+'.png'; // 키 인턴은 검은 모자(cap_*)가 기본. 모자 없는 그림은 key_*로 남겨 둠
 try{const q=JSON.parse(localStorage.getItem('game-cfg'));if(q)cfg={t:q.t||{},z:q.z||{},px:q.px}}catch(e){}
 const dot=()=>cfg.px!==0,small=im=>dot()&&im.height<=160&&c===low;
@@ -398,7 +398,7 @@ function bossStep(){
  else if(B.st==='die'){
   B.y+=.4;shake=4;if(B.n%6===0){puff(B.x+random()*112,B.y+random()*76,8,['#ffc928','#fff','#c9d4ff'][B.n/6%3],5,7);sfx.box()}
   if(princess)sunny=min(.45,B.n/260);
-  if(B.n>120){boss=null;beat=1;puff(B.x+56,B.y+38,40,'#ffc928',8,9);sfx.sun();p.inv=0;if(princess){princess.free=1;princess.ty=G-64}else{L.gate.lock=0;pop(L.gate.x+34,L.gate.y-120,'엘리베이터가 열렸어요!')}}return}
+  if(B.n>120){boss=null;beat=1;puff(B.x+56,B.y+38,40,'#ffc928',8,9);sfx.sun();p.inv=0;if(princess){princess.free=1;princess.ty=G-64;if(desk()){princess.y=princess.ty=G-62;puff(princess.x,G-30,30,'#fff6dc',7,6)}}else{L.gate.lock=0;pop(L.gate.x+34,L.gate.y-120,'엘리베이터가 열렸어요!')}}return}
  if(!hit(p,{x:B.x+10,y:B.y+10,w:B.w-20,h:B.h-10}))return;
  const top=p.vy>0&&p.y+p.h-B.y<34;
  if(B.st==='stun'){if(top){B.hp--;B.fl=30;p.vy=-11;p.gl=GL();B.n=0;sfx.stomp();shake=10;puff(B.x+56,B.y,18,'#ffc928',6,6);
@@ -408,7 +408,8 @@ function bossStep(){
 function endStep(){endT++;sunny=min(1,sunny+.006);p.vy=min(p.vy+.5,9);const tx=princess.x-50;p.vx=abs(tx-p.x)>3?sign(tx-p.x)*1.5:0;p.run+=abs(p.vx)*.075;p.f=1;p.open=0;const r=move(p);p.g=r.down?1:0;if(r.down)p.vy=0;
  if(endT>110&&endT%70===0&&p.g)p.vy=-5;if(endT%9===0)puff(cam+random()*vw,40+random()*120,2,['#ffc928','#e8483f','#fff6dc','#5fb59b'][endT%4],2,5);
  if(endT===300){mode='end';save.done=1;store();show()}cam+=(clamp(p.x-vw*.5,0,L.W*T-vw)-cam)*.06}
-function princessStep(){const q=princess;if(!q||!q.free||endT)return;q.y+=(q.ty-q.y)*.035;if(q.ty-q.y<4&&abs(p.x+9-q.x)<46&&p.g){endT=1;sfx.win();puff(q.x,q.y+30,24,'#ffc928',6,6);const n=Object.values(got).filter(v=>v==='S').length;const V=sv();V.suns[ix()]=max(V.suns[ix()]||0,n);store()}}
+function princessStep(){const q=princess;if(!q||!q.free||endT)return;q.y+=(q.ty-q.y)*.035;q.n=(q.n||0)+1;const D=desk();if((!D||q.n>60)&&q.ty-q.y<4&&abs(p.x+9-q.x)<(D?100:46)&&p.g){endT=1;sfx.win();puff(q.x,q.y+30,24,'#ffc928',6,6);if(D)for(const o of[-50,0,50])puff(q.x+o,q.y+20,16,o?'#ffffff':'#fff6dc',7,7); // 서류가 흩날리며 책상이 사라진다
+ const n=Object.values(got).filter(v=>v==='S').length;const V=sv();V.suns[ix()]=max(V.suns[ix()]||0,n);store()}}
 
 /* ========== 그리기 ========== */
 let vw=400,vh=448,sc=1;
@@ -564,7 +565,14 @@ function tiles(){
   }
  }
 }
-function cage(q){const open=q.free&&endT;if(!open){ln('#35213c',3,q.x,-60,q.x,q.y);c.globalAlpha=.35;sunRay(q.x,q.y+34,52,14,t*.01,'#ffd95a');c.globalAlpha=1}
+/* 야근 책상(Codex, 78×46): 갇힌 쪽이 서류 더미 속 책상에 앉아 운다. 그림이 없거나 갇힘 그림을 직접 바꾼 기기에서는 옛 새장 */
+const desk=()=>{const g=mate();return IMG[g+'_caged']?0:ART[g+'_desk']};
+function deskDraw(im,x,y){ // x 중앙, y 바닥
+ const W=im.width,H2=im.height;c.save();if(small(im)){const m=c.getTransform();c.setTransform(1,0,0,1,Math.round(m.a*x+m.e-W/2),Math.round(m.d*y+m.f)-H2)}else{c.translate(x-W,y-H2*2);c.scale(2,2)}
+ c.imageSmoothingEnabled=false;if(W===78&&sin(t*.05+2)<0){c.drawImage(im,0,0,24,H2,0,0,24,H2);c.drawImage(im,42,0,36,H2,42,0,36,H2);c.drawImage(im,24,26,18,H2-26,24,26,18,H2-26);c.drawImage(im,24,0,18,26,24,1,18,26)}else c.drawImage(im,0,0);c.restore(); // 숨쉬기: 머리 쪽만 1도트
+ const X=x-12,Y=y-78+sin(t*.06)*2;po('#1d1233',X-7,Y-5,X+7,Y-5,X,Y+6);rr(X-23,Y-28,46,25,8,'#1d1233');rr(X-21,Y-26,42,21,6,'#fff6dc');po('#fff6dc',X-4,Y-6,X+4,Y-6,X,Y+2);label('ㅠㅠ',X,Y-7+(t%80<40?0:1),16,'#2f7fd0','center')} // 말풍선
+function cage(q){const open=q.free&&endT,D=desk();if(D){if(!open){if(q.free||mode==='title')deskDraw(D,q.x,q.y+62)}else lady(q.x,q.y+62,t,0);return}
+ if(!open){ln('#35213c',3,q.x,-60,q.x,q.y);c.globalAlpha=.35;sunRay(q.x,q.y+34,52,14,t*.01,'#ffd95a');c.globalAlpha=1}
  lady(q.x,q.y+62,t,!endT);if(!open){c.strokeStyle='#ffd08a';c.lineWidth=3;for(let i=-2;i<3;i++){c.beginPath();c.moveTo(q.x+i*5,q.y+2);c.quadraticCurveTo(q.x+i*13,q.y+16,q.x+i*12,q.y+62);c.stroke()}rr(q.x-28,q.y+59,56,6,3,'#c98a3f');ci(q.x,q.y,5,'#c98a3f')}}
 function draw(){
  if(!dot()){c=screen;c.setTransform(sc,0,0,sc,0,0);scene();return}
@@ -646,6 +654,7 @@ function poster(){
  c.save();c.translate(kx,ky+sin(t*.03)*6);c.scale(z,z);c.scale(.86,.86);const ox=p.x;p.x=-160;king(0,0,bs,t,2);p.x=ox;c.restore();
  const hx=cx-min(vw*.27,190);rr(0,gy+2,vw,vh,0,'#5d3529');rr(0,gy+2,vw,9,0,'#c8303c');rr(0,gy+11,vw,3,0,'#f0b63c');
  if(demo){c.save();c.translate(hx,gy+1);if(!dot()){c.scale(1.6*z,1.6*z)}demoDraw(demo);c.restore()}else{c.save();c.translate(hx,gy+1);c.scale(1.6*z,1.6*z);hero(0,0,{f:1,g:1,run:0,mv:0,open:0});c.restore()}
+ const D=desk();if(D){deskDraw(D,cx,gy+2);return}
  c.save();c.translate(cx-4,gy+2);c.scale(.95*z,.95*z);const q={x:0,y:-62,free:0};const oe=endT;endT=0;c.beginPath();c.rect(-90,-66,180,140);c.clip();cage(q);endT=oe;c.restore();
 }
 
