@@ -386,6 +386,7 @@ const SPR={
 const pix=(n,x,y)=>{const im=one('item_'+n);if(im){blit(im,'item',x,y,32);return}const a=SPR[n];for(let j=0;j<16;j++)for(let i=0;i<16;i++){const q=a[j][i];if(q!=='.'){c.fillStyle=PAL[q];c.fillRect(x-16+i*2,y-32+j*2,2.05,2.05)}}}; // x 중앙, y 아래
 function hero(x,y,o){ // 플레이어(고른 캐릭터). x 중앙, y 발밑
  c.save();c.translate(x,y);c.scale(o.f||1,1);const q=(o.sq||0)*.018;c.scale(1+q,1-q);const g=o.who||who();
+ if(o.g&&!o.mv&&!o.open&&!o.still&&!(o.inv>70&&o.inv<900)){const b=sin(t*.05)*.05;c.scale(1-b*.4,1+b)} // 대기: 숨쉬기(발밑 기준으로 살짝 늘었다 줄었다)
  const im=art(g,...(o.inv>70&&o.inv<900?['hurt']:[]),...(o.open?['glide','jump']:!o.g?['jump']:o.mv?[floor(o.run*.5)%2?'run2':'run1','run1','run2']:[]),'idle');
  if(o.open&&!art(g,'glide')){const h=im?-12*(cfg.z[g]||1):0;/* 활공 그림이 없으면 하트 우산 */c.translate(0,h);ln('#5a4a6a',2.5,9,-14,9,-47);c.fillStyle='#39b8b0';c.beginPath();c.arc(9,-44,23,Math.PI,0);for(let i=0;i<4;i++){const a=32-i*11.5;c.quadraticCurveTo(a-5.7,-50,a-11.5,-44)}c.fill();heart(9,-56,6,'#fff');c.translate(0,-h)}
  if(im)blit(im,g,0,0,42);
@@ -394,8 +395,9 @@ function hero(x,y,o){ // 플레이어(고른 캐릭터). x 중앙, y 발밑
  c.restore();
 }
 function lady(x,y,tm,sad,g=mate()){ // 갇힌 쪽(고르지 않은 캐릭터)
- const im=art(g,...(sad?['caged','free']:['free','caged']));if(im){blit(im,g,x,y,58);return}
- c.save();c.translate(x,y);const s=sin(tm*.06)*1.2;
+ const im=art(g,...(sad?['caged','free']:['free','caged'])),b=tm?sin(tm*.05+2)*.05:0; // 숨쉬기(그림 칸 미리보기는 tm=0이라 멈춤)
+ if(im){c.save();c.translate(x,y);c.scale(1-b*.4,1+b);blit(im,g,0,0,58);c.restore();return}
+ c.save();c.translate(x,y);c.scale(1-b*.4,1+b);const s=sin(tm*.06)*1.2;
  po('#c9c5dc',-6,-24,6,-24,17,0,-17,0);po('#eeecf7',-3,-24,6,-24,14,0,-8,0);ci(0,-32+s,11,'#c9c5dc');ci(1,-32+s,9.5,'#eeecf7');
  ci(-3,-32+s,1.6,'#2b2340');ci(4,-32+s,1.6,'#2b2340');po('#ffc928',-9,-41+s,-10,-51+s,-4,-46+s,0,-53+s,4,-46+s,10,-51+s,9,-41+s);
  c.restore();
@@ -569,7 +571,7 @@ function poster(){
  const bs={st:'fly',fl:0};p=p||{x:0};const kx=cx+min(vw*.2,150),z=clamp(vh/480,.9,1.35),ky=gy-62*z;
  c.save();c.translate(kx,ky+sin(t*.03)*6);c.scale(z,z);c.scale(.86,.86);const ox=p.x;p.x=-160;king(0,0,bs,t,2);p.x=ox;c.restore();
  const hx=cx-min(vw*.27,190);rr(0,gy+2,vw,vh,0,'#5d3529');rr(0,gy+2,vw,9,0,'#c8303c');rr(0,gy+11,vw,3,0,'#f0b63c');
- c.save();c.translate(hx,gy+1);c.scale(1.6*z,1.6*z);hero(0,0,{f:1,g:1,run:0,mv:0,open:1});c.restore();
+ c.save();c.translate(hx,gy+1);c.scale(1.6*z,1.6*z);hero(0,0,{f:1,g:1,run:0,mv:0,open:0});c.restore();
  c.save();c.translate(cx-4,gy+2);c.scale(.95*z,.95*z);const q={x:0,y:-62,free:0};const oe=endT;endT=0;c.beginPath();c.rect(-90,-66,180,140);c.clip();cage(q);endT=oe;c.restore();
 }
 
@@ -581,7 +583,7 @@ function thumb(g,k,el2){ // 지금 쓰는 그림을 칸에 그려 보여 준다
  else if(g==='bg'){const a=[vw,vh];vw=vh=420;c.scale(180/420,180/420);const n=k==='title'?2:+k;mode='x';c.beginPath();back(0,n);mode=ot;[vw,vh]=a}
  else{c.save();c.translate(90,150);
   if(WHO[g]&&RS.includes(k)){c.scale(2.2,2.2);lady(0,0,0,k==='caged',g)}
-  else if(WHO[g]){c.scale(k==='glide'?1.8:2.8,k==='glide'?1.8:2.8);hero(0,0,{who:g,f:1,g:k!=='jump'&&k!=='glide',mv:/run/.test(k),run:k==='run2'?2.5:.7,open:k==='glide'?1:0,inv:k==='hurt'?90:0})}
+  else if(WHO[g]){c.scale(k==='glide'?1.8:2.8,k==='glide'?1.8:2.8);hero(0,0,{who:g,still:1,f:1,g:k!=='jump'&&k!=='glide',mv:/run/.test(k),run:k==='run2'?2.5:.7,open:k==='glide'?1:0,inv:k==='hurt'?90:0})}
   else if(g[0]==='k'){c.scale(1.2,1.2);const op=p;p=null;king(0,0,b,0,+g[1]);p=op}
   else if(g==='foe'){c.scale(3,3);foe({k,x:-12,y:-24,h:24,vx:1,s:0,g:1})}
   else if(SPR[k]){c.scale(4,4);pix(k,0,0)}
