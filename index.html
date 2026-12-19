@@ -106,6 +106,8 @@ const store=()=>{try{localStorage.setItem('ubi-save',JSON.stringify(save))}catch
 /* ========== 캐릭터 ==========
  키 인턴(key)과 복실이(bok) 중 하나를 고르면 다른 쪽이 갇혀서 구출 대상이 된다. */
 const NEW=/[?&]preview\b/.test(location.search); // 주소에 ?preview를 붙이면 아이템 3종(커피, 컵라면, 에너지드링크) 미리보기
+const fluff=()=>NEW&&who()==='bok',GL=()=>fluff()?120:66; // 미리보기: 복실이는 폭신한 털(활공 66→120프레임, 낙하 1.5→1)
+const PERK={key:'빠른 발',bok:'긴 활공'};
 const WHO={key:'키 인턴',bok:'복실이'},PS=['idle','run1','run2','jump','glide','hurt'],RS=['caged','free'];
 const who=()=>save.who==='bok'?'bok':'key',mate=()=>who()==='key'?'bok':'key';
 const jo=(s,a,b)=>{const k=s.charCodeAt(s.length-1)-44032;return s+(k>=0&&k<11172&&k%28?a:b)}; // 받침: 키 인턴과, 복실이와
@@ -259,14 +261,15 @@ function step(){
  /* 플레이어 */
  const ax=(key.r?1:0)-(key.l?1:0);
  if(p.on&&p.on.dx!=null){p.x+=p.on.dx;p.y+=p.on.dy}
- if(ax){p.vx+=ax*(p.g?.38:.3);if(ax*p.vx<0)p.vx+=ax*.35;p.f=ax}else p.vx*=p.g?.8:.94;
- p.vx=clamp(p.vx,-3.7,3.7);if(abs(p.vx)<.08)p.vx=0;
+ const fast=NEW&&who()==='key',vm=fast?4.2:3.7; // 미리보기: 키 인턴은 빠른 발(최고 속도 3.7→4.2)
+ if(ax){p.vx+=ax*(p.g?.38:.3)*(fast?1.12:1);if(ax*p.vx<0)p.vx+=ax*.35;p.f=ax}else p.vx*=p.g?.8:.94;
+ p.vx=clamp(p.vx,-vm,vm);if(abs(p.vx)<.08)p.vx=0;
  if(jBuf>0)jBuf--;
- if(p.g){p.co=7;p.gl=66}else if(p.co>0)p.co--;
+ if(p.g){p.co=7;p.gl=GL()}else if(p.co>0)p.co--;
  if(jBuf>0&&p.co>0){p.vy=-9.7;p.co=0;jBuf=0;p.on=null;p.sq=-8;sfx.jump();puff(p.x+9,p.y+28,4,'#fff6dc',1.5,3)}
  const was=p.open;p.open=0;
  p.vy+=p.vy<0?(key.j||p.spr?.43:.95):.5;if(p.vy>=0)p.spr=0;
- if(key.j&&p.vy>1&&p.gl>0&&!p.g){p.open=1;p.gl--;p.vy=min(p.vy,1.5);if(!was)sfx.open()}
+ if(key.j&&p.vy>1&&p.gl>0&&!p.g){p.open=1;p.gl--;p.vy=min(p.vy,fluff()?1:1.5);if(!was)sfx.open()}
  p.vy=min(p.vy,9);
  const pb=p.y+p.h,wasG=p.g,vy0=p.vy,r=move(p);p.on=null;p.g=0;
  if(r.down){p.g=1;p.vy=0}if(r.side)p.vx=0;if(r.up){p.vy=1;bump(r.up)}
@@ -307,7 +310,7 @@ function step(){
   }
   if(hit(p,e)&&!p.deadT){
    if(p.pow>0){e.dead=1;e.vy=-5;sfx.stomp();coins+=2;if(NEW)fill(2);pop(e.x+12,e.y,'+2');puff(e.x+12,e.y+12,9,'#ffd23a');continue} // 무적이면 닿기만 해도 처치
-   if(p.vy>.5&&p.y+p.h-e.y<16&&e.k!=='u'){e.dead=1;e.vy=0;e.fl=1;p.vy=key.j?-10.4:-7;p.gl=66;sfx.stomp();coins+=2;if(NEW)fill(2);pop(e.x+12,e.y,'+2');puff(e.x+12,e.y+12,9,{j:'#5fd3ff',f:'#ff8fb0',b:'#d9c8ff'}[e.k])}
+   if(p.vy>.5&&p.y+p.h-e.y<16&&e.k!=='u'){e.dead=1;e.vy=0;e.fl=1;p.vy=key.j?-10.4:-7;p.gl=GL();sfx.stomp();coins+=2;if(NEW)fill(2);pop(e.x+12,e.y,'+2');puff(e.x+12,e.y+12,9,{j:'#5fd3ff',f:'#ff8fb0',b:'#d9c8ff'}[e.k])}
    else hurt();
   }
  }
@@ -351,7 +354,7 @@ function bossStep(){
   if(B.n>120){boss=null;beat=1;puff(B.x+56,B.y+38,40,'#ffc928',8,9);sfx.sun();p.inv=0;if(princess){princess.free=1;princess.ty=G-64}else{L.gate.lock=0;pop(L.gate.x+34,L.gate.y-120,'엘리베이터가 열렸어요!')}}return}
  if(!hit(p,{x:B.x+10,y:B.y+10,w:B.w-20,h:B.h-10}))return;
  const top=p.vy>0&&p.y+p.h-B.y<34;
- if(B.st==='stun'){if(top){B.hp--;B.fl=30;p.vy=-11;p.gl=66;B.n=0;sfx.stomp();shake=10;puff(B.x+56,B.y,18,'#ffc928',6,6);
+ if(B.st==='stun'){if(top){B.hp--;B.fl=30;p.vy=-11;p.gl=GL();B.n=0;sfx.stomp();shake=10;puff(B.x+56,B.y,18,'#ffc928',6,6);
    if(B.hp<=0){if(stage===2)rec();B.st='die';bolts=[];waves=[];shots=[];L.en=[];p.inv=999}else{B.st='hit';if(B.hp===2)items.push({k:NEW?'ramen':'coffee',x:(a+b)/2,y:3*T,w:20,h:20,vx:0,vy:0});if(stage&&B.hp===1)L.en.push({k:'j',x:b-70,y:G-60,w:24,h:24,vx:-1,vy:0,s:0,dead:0})}}}
  else if(top&&B.st!=='slam')p.vy=-8;else if(B.st!=='hit')hurt();
 }
@@ -545,7 +548,7 @@ function scene(){
  if(!(p.inv>0&&p.inv<900&&p.inv%8<4&&mode==='play')&&!(p.pow>0&&p.pow<60&&p.pow%8<4)&&!(clearT>70))hero(p.x+9,p.y+p.h,{...p,mv:abs(p.vx)>.3});
  for(const q of parts){c.globalAlpha=clamp(q.a,0,1);ci(q.x,q.y,q.r,q.col)}c.globalAlpha=1;
  for(const q of pops)txt(q.s,q.x,q.y,16,'#ffe28a');
- if(p.open){rr(p.x-8,p.y-48,34,5,2.5,'#1d1233');rr(p.x-7,p.y-47,32*p.gl/66,3,1.5,'#ffc928')}
+ if(p.open){rr(p.x-8,p.y-48,34,5,2.5,'#1d1233');rr(p.x-7,p.y-47,32*p.gl/GL(),3,1.5,'#ffc928')}
  if(endT)for(let i=0;i<16;i++){const u=(endT*.005+hash(i))%1;c.globalAlpha=min(1,endT/60)*sin(u*Math.PI);heart(cam+hash(i*3)*vw+sin(u*9+i)*12,11*T-u*330,6+hash(i+5)*9,['#5fe0d4','#ff6f9c','#fff6dc'][i%3])}c.globalAlpha=1;
  if(endT>60){const x=princess.x,y=princess.y-30;c.font='15px Galmuri11,sans-serif';{const w=max(60,c.measureText(tx('bubble')).width+24);rr(x-17-w/2,y-32,w,30,10,'#fff6dc')};po('#fff6dc',x-8,y-4,x+6,y-4,x,y+6);label(tx('bubble'),x-17,y-12,15,'#8a2638','center')}
  c.restore();if(mode!=='end')hud();
@@ -616,7 +619,7 @@ const face=(el,w)=>{const im=art(w,'idle'),x=el.getContext('2d');if(im){el.width
 const pick=w=>{if(who()===w)return;save.who=w;store();show();$('who').querySelector('[aria-pressed=true]')?.focus()};
 function whoRow(){ // 첫 화면: 키 인턴과 복실이 고르기
  const W=$('who');W.textContent='';
- for(const w in WHO){const b=document.createElement('button');b.setAttribute('aria-pressed',w===who());b.innerHTML=`<canvas></canvas><span>${esc(WHO[w])}</span>`;face(b.firstChild,w);b.onclick=()=>{audio();pick(w)};W.append(b)}}
+ for(const w in WHO){const b=document.createElement('button');b.setAttribute('aria-pressed',w===who());b.innerHTML=`<canvas></canvas><span>${esc(WHO[w])}${NEW?`<small style="display:block;font-size:12px;opacity:.8;margin-top:2px">${PERK[w]}</small>`:''}</span>`;face(b.firstChild,w);b.onclick=()=>{audio();pick(w)};W.append(b)}}
 function show(){
  const P=$('panel'),m=mode;document.body.classList.toggle('menu',m!=='play');P.hidden=m==='play';P.className=m==='title'?'':'mid';$('pau').style.display=m==='play'?'':'none';$('acts').textContent='';$('who').hidden=m!=='title';if(m==='play')return;
  const set=(a,b)=>{$('ttl').textContent=a;$('msg').textContent=b};
