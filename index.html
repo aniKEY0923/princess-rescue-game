@@ -643,7 +643,7 @@ function back(cx,n){backArt(cx,n);if(c===low&&!(one('bg_'+n)&&mode!=='title'))di
 function backArt(cx,n){
  if(one('bg_'+n)&&mode!=='title'){cover(one('bg_'+n),cx*.3);return}
  const S=STG[n],G=vh-96,L2=n===2,g=c.createLinearGradient(0,0,0,G);g.addColorStop(0,S.sky[0]);g.addColorStop(1,S.sky[1]);c.fillStyle=g;c.fillRect(0,0,vw,vh);
- const rep=(P,f,fn2)=>{const o=mode==='title'?(f===.3?129:f===.5?60:0)-vw/2:cx*f;for(let i=floor(o/P)-1;i*P-o<vw+P;i++)fn2(i*P-o,i)};
+ const rep=(P,f,fn2)=>{const o=mode==='title'?(f===.3?129:f===.5?60-deskX()+vw/2:0)-vw/2:cx*f;for(let i=floor(o/P)-1;i*P-o<vw+P;i++)fn2(i*P-o,i)};
  if(L2&&!sunny)ci(vw*.7-cx*.02,G*.62,44,'#ffd08a');
  if(sunny>0){c.globalAlpha=sunny;const k=c.createLinearGradient(0,0,0,vh);k.addColorStop(0,'#2f9be0');k.addColorStop(1,'#ffe9a8');c.fillStyle=k;c.fillRect(0,0,vw,vh);
   const sx=vw*.24,sy=G*.36;sunRay(sx,sy,50,16,t*.004,'#ffd95a');ci(sx,sy,32,'#ffc928');
@@ -665,7 +665,7 @@ function backArt(cx,n){
    else{rr(x+6,y,32,26,2,'#b98d62');rr(x+10,y+4,9,9,0,'#ffe28a');rr(x+23,y+6,9,9,0,'#ff9db4');rr(x+13,y+15,9,7,0,'#9fe0d4')}}});
  /* 가구 */
  const[f1,f2,f3]=S.fu;
- rep(168,.5,(x,i)=>{const k=floor(hash(i*5+n)*4.99);if(mode==='title'&&abs(x+60-vw/2)<60)return; // 첫 화면: 갇힌 책상 뒤는 비운다
+ rep(168,.5,(x,i)=>{const k=floor(hash(i*5+n)*4.99);if(mode==='title'&&abs(x+60-deskX())<60)return; // 첫 화면: 갇힌 책상 뒤는 비운다
   if(L2){if(k<2){rr(x,G-112,74,112,2,f3);for(let a=0;a<4;a++){rr(x+5,G-107+a*27,64,22,0,f1);for(let j=0;j<9;j++)if(hash(i*31+a*9+j)>.2)rr(x+7+j*7,G-104+a*27+hash(j+a)*4,5.5,19-hash(j+a)*4,0,['#a8762f','#8f1f30','#3d5a6b','#6b3328'][floor(hash(j*3+a+i)*4)])}}
    else if(k===2){rr(x+8,G-128,70,56,2,'#f0b63c');rr(x+13,G-123,60,46,0,'#2b2338');portrait(x,G)}
    else{rr(x,G-46,110,9,2,f2);rr(x+6,G-37,98,37,1,f1);rr(x+40,G-30,30,18,1,f3);po('#f0b63c',x+14,G-62,x+30,G-62,x+25,G-50,x+19,G-50);rr(x+20,G-52,4,6,0,'#f0b63c')}}
@@ -903,19 +903,18 @@ function demoDraw(d){
  hero(0,d.y,{f:1,g:d.g,run:0,mv:0,open:0,still:1})}
 function perkSay(x,y){const s=SAY[who()];c.font='15px Galmuri11,sans-serif';const w=c.measureText(s).width+20,X=max(x,w/2+8);y+=sin(t*.06+1)*2;
  po('#1d1233',x-7,y-5,x+7,y-5,x,y+6);rr(X-w/2-2,y-30,w+4,27,8,'#1d1233');rr(X-w/2,y-28,w,23,6,'#fff6dc');po('#fff6dc',x-4,y-6,x+4,y-6,x,y+2);label(s,X,y-11,15,'#3b1d3a','center')}
-let abR=0,sitC;
-const sit=im=>{if(im!==ART.k1_fly)return im;if(!sitC){sitC=document.createElement('canvas');sitC.width=im.width;sitC.height=im.height;const g=sitC.getContext('2d');g.drawImage(im,0,0);g.clearRect(14,46,4,6);g.clearRect(46,46,4,6)}return sitC}; // 첫 화면 북부장: 바닥에 앉아 있으니 의자 밑 분사 불꽃을 지운다
+let abR=0;
+const deskX=()=>vw/2+min(vw*.17,110); // 첫 화면 야근 책상 자리. 주인공은 왼쪽에서 마주 본다(보스는 스포일러라 안 보인다. 사용자 결정 2026-12-20)
 function poster(){
  if(one('bg_title')){cover(one('bg_title'));return}
  const cx=vw/2,vr=$('view').getBoundingClientRect(),ab=(($('who').hidden?$('acts'):$('who')).getBoundingClientRect().top-vr.top)/vr.height;if(!pickF||!abR)abR=ab;const gy=min(vh*.78,abR*vh-30);
  sunny=0;const oh=vh;vh=gy+98;back(0,1);vh=oh; // 가구 밑단(vh-96)을 첫 화면 바닥(gy+2)에 맞춘다
- const bs={st:'fly',fl:0};p=p||{x:0};const z=clamp(vh/480,.9,1.35),kx=min(vw-52,cx+min(vw*.36,190));
- c.save();c.translate(kx,gy+2);c.scale(z,z);c.scale(.86,.86);const ox=p.x;p.x=-160;if(art('k1','fly'))blit(sit(art('k1','fly')),'k1',0,0,104);else king(0,0,bs,t,1);p.x=ox;c.restore();
- const hx=cx-min(vw*.27,190);{const S=STG[1];rr(0,gy+2,vw,vh,0,S.dirt);rr(0,gy+2,vw,9,0,S.top);rr(0,gy+11,vw,3,0,S.edge)}
+ const z=clamp(vh/480,.9,1.35),dx=deskX();p=p||{x:0};
+ const hx=cx-min(vw*.26,150);{const S=STG[1];rr(0,gy+2,vw,vh,0,S.dirt);rr(0,gy+2,vw,9,0,S.top);rr(0,gy+11,vw,3,0,S.edge)}
  if(demo){c.save();c.translate(hx,gy+1);if(!dot()){c.scale(1.6*z,1.6*z)}demoDraw(demo);c.restore()}else{c.save();c.translate(hx,gy+1);c.scale(1.6*z,1.6*z);hero(0,0,{f:1,g:1,run:0,mv:0,open:0});c.restore()}
  perkSay(hx,gy-(dot()?74:104)+(demo?demo.y:0));
- const D=desk();if(D){deskDraw(D,cx,gy+2);return}
- c.save();c.translate(cx-4,gy+2);c.scale(.95*z,.95*z);const q={x:0,y:-62,free:0};const oe=endT;endT=0;c.beginPath();c.rect(-90,-66,180,140);c.clip();cage(q);endT=oe;c.restore();
+ const D=desk();if(D){deskDraw(D,dx,gy+2);return}
+ c.save();c.translate(dx-4,gy+2);c.scale(.95*z,.95*z);const q={x:0,y:-62,free:0};const oe=endT;endT=0;c.beginPath();c.rect(-90,-66,180,140);c.clip();cage(q);endT=oe;c.restore();
 }
 
 /* ========== 그림·글 바꾸기 화면 ========== */
