@@ -1,0 +1,21 @@
+{
+  "rules": {
+    "log": {
+      ".read": true,
+      ".indexOn": "s",
+      "$id": {
+        ".write": "!data.exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['s','t','w','a','b','e','r','d'])",
+        "s": { ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 600000" },
+        "t": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40" },
+        "w": { ".validate": "newData.val() === 'key' || newData.val() === 'bok'" },
+        "a": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 99" },
+        "b": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 99" },
+        "e": { ".validate": "newData.val() === 0 || newData.val() === 1" },
+        "r": { ".validate": "newData.isNumber()" },
+        "d": { ".validate": "newData.val() === now" },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}
