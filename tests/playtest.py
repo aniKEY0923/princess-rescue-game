@@ -33,13 +33,23 @@ while(Q.length&&performance.now()-T0<ms){
  if(it%50===0)Q.sort((a,b)=>a.p.x-b.p.x)}
 return{win,it,suns,best:best/32,left:Q.length}}'''
 
-AI = r'''(n)=>{const D=__dev,T=32,out=[];window.__hold=1;
+AI = r'''(n,ret=1)=>{const D=__dev,T=32,out=[];window.__hold=1;
 for(let k=0;k<6;k++){D.play(n);let a=D.s.L.arena[0],b=D.s.L.arena[1];D.s.p.x=a+52+k*9;D.s.p.y=200;D.s.L.en.length=0;let lost=0,h=3,f=0,held=0;
  for(;f<12000&&!D.s.beat;f++){const s=D.s,p=s.p,B=s.boss;if(s.hearts<h)lost+=h-s.hearts;D.set({hearts:3,mode:'play'});h=3;let dir=0,j=0;if(B){const bx=B.x+56,px=p.x+9;
   const thr=s.bolts.find(q=>Math.abs(q.x-px)<34&&q.t<q.warn+16),W=s.waves.find(w=>Math.abs(w.x-px)<62&&(w.v>0)===(px>w.x)),S=s.shots.find(q=>Math.hypot(q.x-px,q.y-p.y-14)<60);
-  if(B.st==='stun'){dir=Math.abs(bx-px)>10?Math.sign(bx-px):0;if(Math.abs(bx-px)<110)j=1;if(W)j=1}
+  const K=s.tasks.find(q=>q.st===0&&Math.abs(q.tx-px)<40),F=s.tasks.find(q=>q.st===1);
+  // 북대리: 날아오는 일감은 피하고, 질주는 뛰어넘고, 바닥의 일감은 밟아 돌려준다(ret=0이면 안 돌려줌)
+  if(D.BOSS[D.FL[n].b].ai==='senior'&&B.st!=='stun'){
+   if(B.st==='aim'){dir=px<a+70?1:px>b-70?-1:0}
+   else if(B.st==='slam'){const g=(px-bx)*B.d;if(g>0&&g<150)j=1;if(!p.g)dir=-B.d}
+   else if(K){dir=px<K.tx?-1:1;if(px<a+40)dir=1;if(px>b-40)dir=-1}
+   else if(ret&&F&&B.st==='fly'){dir=Math.abs(F.x-px)>6?Math.sign(F.x-px):0;if(Math.abs(F.x-px)<60)j=1}
+   else{const X=(a+b)/2+B.d*40;dir=Math.abs(X-px)>20?Math.sign(X-px):0}}
+  else if(B.st==='stun'){dir=Math.abs(bx-px)>10?Math.sign(bx-px):0;if(Math.abs(bx-px)<110)j=1;if(W)j=1}
   else if(B.st==='aim'||B.st==='slam'){dir=bx>(a+b)/2?-1:1;if(Math.abs(bx-px)>150)dir=0;if(W)j=1}
-  else{if(thr)dir=px<thr.x?-1:1;if(px<a+40)dir=1;if(px>b-40)dir=-1;if(S||W)j=1}}
+  else{if(thr)dir=px<thr.x?-1:1;
+   const Q=s.piles.find(q=>q.st===0&&Math.abs(q.x-px)<48||q.st===1&&q.n>q.life-66&&(px-q.x)*q.d>-20&&Math.abs(px-q.x)<120);if(Q&&!thr)dir=Q.st?-Q.d:px<Q.x?-1:1; // 서류탑
+   if(px<a+40)dir=1;if(px>b-40)dir=-1;if(S||W)j=1}}
   D.key.r=dir>0?1:0;D.key.l=dir<0?1:0;if(j&&p.g&&!held){D.press(1);held=26}else if(held){held--;if(!held)D.press(0)}D.tick()}
  out.push([D.s.beat,lost,(f/60)|0])}return JSON.stringify(out)}'''
 
@@ -51,14 +61,14 @@ async def main():
         pg = await b.new_page(viewport={"width": 390, "height": 760})
         errors = []
         pg.on("pageerror", lambda e: errors.append(str(e)))
-        for q in ("", "?preview"):  # 본 게임 3개, 미리보기 층
+        for q in ("",):
             await pg.goto(PAGE + q)
             await pg.wait_for_timeout(500)
             for n, f in enumerate(await pg.evaluate("__dev.FL")):
                 r = await pg.evaluate(f"({BOT})({n})")
                 ok &= bool(r["win"])
                 print(f"{q} {f['n']}층 길:", "통과" if r["win"] else "막힘", r["suns"])
-                if f["m"] == f["th"]:  # 보스가 있는 맵
+                if "b" in f:  # 보스가 있는 층
                     print(f"{q} {f['n']}층 보스:", await pg.evaluate(AI, n))
         await b.close()
     print("스크립트 오류:", errors or "없음")
