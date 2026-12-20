@@ -387,9 +387,9 @@ const C0=78,CP=30,CE=C0+CP*3; // 점수가 오르기 시작하는 때, 항목마
 const rolled=()=>floor(PTS().reduce((a,q,i)=>a+q[1]*clamp((clearT-C0-i*CP)/(CP-5),0,1),0));
 function rec(){newRec=newSc=0;if(dbg)return;const A=sv().best,k=ix(),b=A[k],s=score();newRec=!b||frames<b.f;newSc=s>(b?.s||0);A[k]={f:newRec?frames:b.f,w:newRec?who():b.w,s:max(s,b?.s||0)};store()} // 스테이지 최고 기록(시간 f, 점수 s)
 /* 이번 판 점수(run): 시작한 층부터 통과한 층 점수를 더한다. 죽고 "다시 도전"해도 점수는 그대로 이어진다. 같은 판(run.id)은 기록부에 한 줄만 남고, 다시 적으면 그 줄이 바뀐다.
- 기록부: 한마디를 모두가 같이 본다(사용자 요청, 2026-12-20). NET에 Firebase 실시간 데이터베이스 주소를 넣으면 켜지고, 비어 있거나 연결이 안 되면 이 기기 기록(save.log, 10위까지)만 보인다.
+ 기록부: 한마디를 모두가 같이 본다(사용자 요청, 2026-12-20). NET은 Firebase 실시간 데이터베이스 주소. 점검용(?preview)은 기록이 섞이지 않게 꺼 두고, 꺼져 있거나 연결이 안 되면 이 기기 기록(save.log, 10위까지)만 보인다.
  규칙은 docs/firebase-rules.json. 새로 쓰기만 되고 고치거나 지울 수 없다. 같은 판을 다시 적으면 새 줄이 올라가고, 보여 줄 때 높은 점수 하나만 남긴다 */
-const NET=DEV&&sessionStorage.getItem('net')||'';let net=null,netT=0,netOff=0;
+const NET=DEV?sessionStorage.getItem('net')||'':'https://gngcompany-ff4d7-default-rtdb.asia-southeast1.firebasedatabase.app';let net=null,netT=0,netOff=0;
 async function netSync(){if(!NET)return; // 못 보낸 기록을 보내고 목록을 새로 받는다
  if(Date.now()-netT<15000&&!save.out?.length)return;netT=Date.now();
  try{while(save.out?.length){const{s,t,w,a,b,e,r}=save.out[0],q=await fetch(NET+'/log.json',{method:'POST',body:JSON.stringify({s,t,w,a,b,e,r,d:{'.sv':'timestamp'}})});if(q.status>=500)throw 0;save.out.shift();store()}
