@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>공주 구하기 게임</title>
+<title>굿앤그컴퍼니</title>
 <meta name="claude:search" content="A side-scrolling pixel-art platformer game in Korean set in an evil company. The hero runs, stomps paperwork monsters, collects hearts and glides with an umbrella up a 12-floor building, from a Monday office through the night shift to the executive suite, each floor with its own gimmick, beating a task-dumping senior, a team leader and a department head to free a captured friend. On the title screen the player picks one of two characters and the other becomes the one to rescue. Characters, backgrounds and story text can be replaced in an art screen. Touch buttons and keyboard. Also: retro office platform game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>@font-face{font-family:Galmuri11;src:url(https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/Galmuri11.woff2) format("woff2");font-display:swap}</style>
@@ -66,7 +66,7 @@ body.ttl #pad{display:none}
 </style>
 <main id="view">
  <canvas id="cv" aria-label="게임 화면"></canvas>
- <div id="panel"><h1 id="ttl">공주 구하기</h1><p id="msg"></p><div id="who" hidden></div><div id="acts"></div></div>
+ <div id="panel"><h1 id="ttl">굿앤그컴퍼니</h1><p id="msg"></p><div id="who" hidden></div><div id="acts"></div></div>
  <button id="dev" hidden aria-label="개발: 그림·글 바꾸기">개발</button>
  <div id="top">
   <button id="snd" aria-label="소리 켜기/끄기"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="wave" d="M17 8.5a5 5 0 0 1 0 7M19.5 6a9 9 0 0 1 0 12"/></svg></button>
@@ -146,11 +146,11 @@ const SLOTS=[...Object.keys(WHO).map(w=>[WHO[w],w,[['idle','대기'],['run1','�
  ['몬스터','foe',[['j','서류 뭉치'],['f','전화기'],['b','메일 폭탄'],['u','압정뭉치'],['d','스테이플러'],['x','가위'],['pin','뒤집힌 압정'],['task','떠넘긴 일감']]],
  ['아이템','item',[['coin','하트'],['key','숨은 아이템'],['coffee','커피'],['ramen','컵라면'],['drink','에너지드링크']]],
  ['배경','bg',[['title','첫 화면'],['0','1~4층'],['1','5~8층'],['2','9~12층'],['3','13~16층']]]];
-const TX={title:['게임 제목','공주 구하기'],intro:['첫 화면 이야기','악독한 회사가 {상대를} 야근에 가뒀어요.\n하트를 모아 퇴근시키러 가요!'],boss3:['1번 보스 이름','북대리'],boss0:['2번 보스 이름','북팀장'],boss1:['3번 보스 이름','북부장'],boss4:['4번 보스 이름','북본부장'],boss:['5번 보스 이름','북대표'],s1:['8층 이름','야근하는 밤'],s2:['12층 이름','꼭대기 임원실'],item:['숨은 아이템 이름','열쇠'],bubble:['구출된 친구의 말','드디어 퇴근이다!'],endT:['엔딩 제목','퇴근 성공!'],endM:['엔딩 메시지','{상대와} 함께 회사를 탈출했어요.']};
+const TX={title:['게임 제목','굿앤그컴퍼니'],intro:['첫 화면 이야기','악독한 회사가 {상대를} 야근에 가뒀어요.\n하트를 모아 퇴근시키러 가요!'],boss3:['1번 보스 이름','북대리'],boss0:['2번 보스 이름','북팀장'],boss1:['3번 보스 이름','북부장'],boss4:['4번 보스 이름','북본부장'],boss:['5번 보스 이름','북대표'],s1:['8층 이름','야근하는 밤'],s2:['12층 이름','꼭대기 임원실'],item:['숨은 아이템 이름','열쇠'],bubble:['구출된 친구의 말','드디어 퇴근이다!'],endT:['엔딩 제목','퇴근 성공!'],endM:['엔딩 메시지','{상대와} 함께 회사를 탈출했어요.']};
 const IMG={},SRC={},ART={};let cfg={t:{},z:{}}; // IMG: 이 기기에서 바꾼 그림, ART: art/ 폴더 기본 그림
 /* art/ 폴더 기본 그림. 파일을 넣고 이름을 여기에 적으면 모든 사람에게 보인다 */
 const ART_FILES=[...['key','bok'].flatMap(w=>['idle','run1','run2','jump','hurt','caged','free'].map(k=>w+'_'+k)),...[0,1,2,3,4].flatMap(i=>['fly','slam','stun'].map(k=>'k'+i+'_'+k)),'urgent','key_desk','bok_desk',...['j','f','b','u','d','x','pin','task'].map(k=>'foe_'+k),...['coin','key','coffee','ramen','drink'].map(k=>'item_'+k)];
-const artSrc=id=>'art/'+id.replace(/^key_/,'cap_')+(/_desk$|^k[02]_|^bok_/.test(id)?'3':'')+'.png'; // 이름 끝의 3은 선을 다듬은 최종판(2026-12-20 사용자 확정). 키인턴은 검은 모자(cap_*)가 기본. 모자 없는 그림은 key_*로 남겨 둠
+const artSrc=id=>'art/'+id.replace(/^key_/,'cap_')+(id==='key_desk'?'4':/_desk$|^k[02]_|^bok_/.test(id)?'3':'')+'.png'; // 이름 끝의 3은 선을 다듬은 최종판(2026-12-20 사용자 확정). 키인턴 책상만 4(눈물을 양쪽 눈에, 사용자 요청). 키인턴은 검은 모자(cap_*)가 기본. 모자 없는 그림은 key_*로 남겨 둠
 try{const q=JSON.parse(localStorage.getItem('game-cfg'));if(q)cfg={t:q.t||{},z:q.z||{},px:q.px}}catch(e){}
 const dot=()=>cfg.px!==0,small=im=>dot()&&im.height<=160&&c===low;
 const tx=k=>(cfg.t[k]||TX[k][1]).replace(/\{상대(와|를)?\}/g,(_,j)=>{const n=WHO[mate()];return j==='와'?jo(n,'과','와'):j==='를'?jo(n,'을','를'):n}),keepCfg=()=>{try{localStorage.setItem('game-cfg',JSON.stringify(cfg))}catch(e){}};
