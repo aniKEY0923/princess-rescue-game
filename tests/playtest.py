@@ -12,7 +12,7 @@ PAGE = (pathlib.Path(__file__).resolve().parent.parent / "index.html").as_uri()
 
 BOT = r'''(n,ms=60000,seg=null)=>{const D=__dev;window.__hold=1;D.play(n);const A=[[1,0],[1,1],[0,0],[0,1],[-1,1],[-1,0]];
 const s0=D.s,L=s0.L;L.en.length=0;L.zap.length=0;if(L.wall){for(let y=2;y<11;y++)L.m[y][L.wall]='.';L.wall=0}if(L.gate){L.arena=null;L.gate.lock=0}
-let goalX=L.gate?L.gate.x+6:108*32;let best=0;const suns={};
+let goalX=L.gate?L.gate.x+6:L.arena[0]+40;let best=0;const suns={};
 const snap=()=>{const s=D.s;return{p:{...s.p,on:s.p.on?L.mv.indexOf(s.p.on):-1},t:s.t,cr:{...s.crumb}}};
 const rest=q=>{const p={...q.p};p.on=q.p.on>=0?L.mv[q.p.on]:null;D.set({p,t:q.t,cr:{...q.cr},hearts:3,mode:'play'});
  for(const m of L.mv)[m.x,m.y]=D.mvAt(m,q.t)};
@@ -28,7 +28,7 @@ while(Q.length&&performance.now()-T0<ms){
    if(s.clearT||s.p.x>goalX&&(seg===null||s.p.g)){win=it;ok=0;break}}
   if(win&&Object.values(suns).every(v=>v))return{win,it,suns,ms:performance.now()-T0};
   if(win&&!ok){ }
-  if(!ok)continue;const s=D.s,k=[Math.round(s.p.x/14),Math.round(s.p.y/14),Math.round(s.p.vy/3),Math.round(s.p.vx/2.5),j,s.p.sw||0,s.p.tb||0,L.lz.length?Math.floor(s.t/30)%5:0,Math.floor(s.p.gl/22),L.mv.length?Math.floor(s.t/70)%4:0].join();
+  if(!ok)continue;const s=D.s,k=[Math.round(s.p.x/14),Math.round(s.p.y/14),Math.round(s.p.vy/3),Math.round(s.p.vx/2.5),j,s.p.sw||0,s.p.tb||0,L.lz.length?Math.floor(s.t/30)%5:0,Math.floor(s.p.gl/22),Math.floor((s.p.fv||0)/60),L.mv.length?Math.floor(s.t/70)%4:0].join();
   if(seen.has(k))continue;seen.add(k);best=Math.max(best,s.p.x);const z=snap();z.j=j;Q.push(z)}
  if(it%50===0)Q.sort((a,b)=>a.p.x-b.p.x)}
 return{win,it,suns,best:best/32,left:Q.length}}'''
@@ -45,11 +45,15 @@ for(let k=0;k<6;k++){D.play(n);let a=D.s.L.arena[0],b=D.s.L.arena[1];D.s.p.x=a+5
    else if(K){dir=px<K.tx?-1:1;if(px<a+40)dir=1;if(px>b-40)dir=-1}
    else if(ret&&F&&B.st==='fly'){dir=Math.abs(F.x-px)>6?Math.sign(F.x-px):0;if(Math.abs(F.x-px)<60)j=1}
    else{const X=(a+b)/2+B.d*40;dir=Math.abs(X-px)>20?Math.sign(X-px):0}}
+  else if(s.orgs.length&&(B.st==='aim'||B.st==='slam')){dir=bx>(a+b)/2?-1:1;if(Math.abs(bx-px)>150)dir=0;if(W)j=1}
+  else if(B.st!=='stun'&&s.orgs.some(q=>px>q.x0*T-70&&px<(q.x1+1)*T+70)){ // 북본부장: 없어질 바닥에서 나가고, 구멍은 건너지 않는다
+   const q=s.orgs.find(q=>px>q.x0*T-70&&px<(q.x1+1)*T+70),c=(q.x0+q.x1+1)*T/2;dir=px<c?-1:1;if(q.x0*T-a<40)dir=1;if(b-(q.x1+1)*T<40)dir=-1;if(px<q.x0*T-34||px>(q.x1+1)*T+34)dir=thr?(px<c?-1:1):0;if(S||W||q.st===1&&px>q.x0*T-12&&px<(q.x1+1)*T+12)j=1}
   else if(B.st==='stun'){dir=Math.abs(bx-px)>10?Math.sign(bx-px):0;if(Math.abs(bx-px)<110)j=1;if(W)j=1}
   else if(B.st==='aim'||B.st==='slam'){dir=bx>(a+b)/2?-1:1;if(Math.abs(bx-px)>150)dir=0;if(W)j=1}
   else{if(thr)dir=px<thr.x?-1:1;
    const Q=s.piles.find(q=>q.st===0&&Math.abs(q.x-px)<48||q.st===1&&q.n>q.life-66&&(px-q.x)*q.d>-20&&Math.abs(px-q.x)<120);if(Q&&!thr)dir=Q.st?-Q.d:px<Q.x?-1:1; // 서류탑
    if(px<a+40)dir=1;if(px>b-40)dir=-1;if(S||W)j=1}}
+  const X0=p.x+9;if(s.orgs.some(q=>q.st===1&&(dir>0?X0<q.x0*T+10&&X0>q.x0*T-30:dir<0&&X0>(q.x1+1)*T-10&&X0<(q.x1+1)*T+30)))j=1; // 구멍은 뛰어넘는다
   D.key.r=dir>0?1:0;D.key.l=dir<0?1:0;if(j&&p.g&&!held){D.press(1);held=26}else if(held){held--;if(!held)D.press(0)}D.tick()}
  out.push([D.s.beat,lost,(f/60)|0])}return JSON.stringify(out)}'''
 
