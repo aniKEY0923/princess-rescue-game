@@ -357,6 +357,7 @@ let mode='title',stage=0,L,t=0,p,cam=0,camY=0,parts=[],items=[],bolts=[],waves=[
 let gauge=0,dbg=0,newRec=0,newSc=0;const GN=20; // 하트 GN개를 모으면 체력 1칸(gauge), 테스트 이동을 쓴 판은 기록 안 함(dbg)
 const spAt=q=>q.x+sin((t+q.ph)*.014)*q.ax,spOn=q=>!q.b||(t+q.ph)%190<130,lit=x=>L.spot.some(q=>spOn(q)&&abs(spAt(q)-x*T-16)<q.w/2), // 스튜디오 조명
  GU=480,gu=()=>{const u=t%GU;return L.gust&&u>=280?(floor(t/GU)%2?-1:1)*min(1,(u-280)/40,(GU-u)/20):0}; // 옆바람: 8초 주기로 좌우가 바뀐다. 230부터 예고
+const XS=[170,32,50]; // 가위: 알아채는 거리, 예고 프레임, 헛친 뒤 쉬는 프레임
 const rdir=()=>floor(t/200)%2?1:-1,FV=480; // 러닝머신 방향, 점심시간 길이
 const key={l:0,r:0,j:0};let jBuf=0;
 const at=(x,y)=>x<0||x>=L.W?'#':y<0?(stage===1?'#':'.'):y>=H?'.':L.m[y][x],solid=k=>k==='#'||k==='c'||k==='?'||k==='H'||k==='u'||k==='>'||k==='<'||k==='w'||k==='T'||k==='r',
@@ -505,12 +506,17 @@ function step(){
  for(let i=L.en.length;i--;){const e=L.en[i];
   if(e.dead){e.dead++;e.y+=e.vy;e.vy+=.4;if(e.dead>50)L.en.splice(i,1);continue}
   if(abs(e.x-p.x)>700)continue;if(e.ho){if(p.x<e.ho)continue;e.ho=0}
+  const lim=L.food&&L.gate?L.gate.x-(8+floor(e.bx/T)%4*2)*T:1e9; // 구내식당: 몬스터는 엘리베이터 8~14칸 앞에서 멈춘다(사용자 요청, 2026-12-21). 뭉치지 않게 자리를 나눈다
   if(p.fv>0){ // 점심시간: 몬스터가 음식을 들고 도망간다. 따라잡으면 하트 5개와 점심시간 1.5초(사용자 의견, 2026-12-20)
-   if(e.k==='x'){e.s=0;e.y=H*T+6;continue}if(e.vx>3||e.vx<-3)e.vx=sign(e.vx);e.s++;if(e.k!=='b'){const dx=e.x-p.x,d=abs(dx)<240?sign(dx)||1:e.vx<0?-1:1,nx=floor((d>0?e.x+e.w+4:e.x-4)/T),ny=floor((e.y+e.h+6)/T);if(e.g){e.vx=d*2.5;if(!solid(at(nx,ny))||at(nx,ny-1)==='^'||solid(at(nx,ny-1)))e.vx=-d*.01;if(e.s%34===0)e.vy=-4.2}e.vy=min(e.vy+.42,8);const z=move(e);e.g=z.down?1:0;if(z.down)e.vy=0}
+   if(e.k==='x'){e.s=0;e.y=H*T+6;continue}if(e.vx>3||e.vx<-3)e.vx=sign(e.vx);e.s++;if(e.k!=='b'){const dx=e.x-p.x,d=abs(dx)<240?sign(dx)||1:e.vx<0?-1:1,nx=floor((d>0?e.x+e.w+4:e.x-4)/T),ny=floor((e.y+e.h+6)/T);if(e.g){e.vx=d*2.5;if(!solid(at(nx,ny))||at(nx,ny-1)==='^'||solid(at(nx,ny-1))||d>0&&e.x>=lim)e.vx=-d*.01;if(e.s%34===0)e.vy=-4.2}e.vy=min(e.vy+.42,8);const z=move(e);e.g=z.down?1:0;if(z.down)e.vy=0;if(e.x>lim)e.x=lim}
    if(hit(p,e)){e.dead=1;e.vy=-5;sfx.candy();coins+=5;fill(5);p.fv=min(FV,p.fv+90);puff(e.x+12,e.y+8,12,'#ffc928',4,4);pop(e.x+12,e.y-8,'한 입만! +5')}continue}
   e.s++;
-  if(e.k==='x'){if(!e.hh){let X=floor(e.bx/T),Y=99;while(Y>13&&X>0){X--;for(Y=3;Y<H&&!solid(at(X,Y));Y++);}e.hh=H*T-28-(Y*T-124)} // 뛰기 시작하는 바닥에서 점프 높이(약 3칸)까지 닿게
-    const u=e.s%170,v=(u-120)/25-1;e.x=e.bx+4;e.vx=0;e.y=H*T+(u<70?6:u<120?-28*min(1,(u-70)/10)+sin(e.s*1.3)*(u>100?4:2):-28-e.hh*(1-v*v))} // 가위: 구덩이에서 0.8초 날을 내밀고 떨다가 점프 높이까지 튀어 오른다
+  if(e.k==='x'){ // 가위: 주인공이 구덩이에 다가오면 날을 내밀고 떨다가(예고), 건너려는 쪽으로 튀어 오른다. 한 번 뛰면 잠깐 쉬니 헛치게 만들고 건넌다(사용자 의견, 2026-12-21)
+   if(!e.hh){const top=X=>{for(let Y=3;Y<H;Y++)if(solid(at(X,Y)))return Y;return 99};let a=floor(e.bx/T),b=a;while(a>0&&top(a)>13)a--;while(b<L.W-1&&top(b)>13)b++;e.hh=H*T-28-(top(a)*T-124);e.a=(a+1)*T+15;e.b=b*T-39;e.m=0;e.s=0;e.x=(e.a+e.b)/2} // 점프 높이(약 3칸)까지 닿는다. a~b는 구덩이 안에서 움직이는 범위
+   const M=(e.a+e.b)/2,G=H*T;e.vx=0;
+   if(!e.m){e.x+=(M-e.x)*.1;e.y=e.s<0?G+6:G-10+sin(t*.08)*3;if(e.s>=0&&abs(p.x+9-M-12)<XS[0]){e.m=1;e.s=0;seq([1500,1900],.07,'square',.06)}}
+   else if(e.m===1){e.x+=clamp(p.x-3-e.x,-1,1);e.x=clamp(e.x,e.a,e.b);e.y=G-28*min(1,e.s/8)+sin(e.s*1.3)*(e.s>10?4:1);if(e.s>=XS[1]){e.m=2;e.s=0;sfx.box()}}
+   else{const u=e.s;if(u<26)e.x=clamp(e.x+clamp(p.x-3-e.x,-2.6,2.6),e.a,e.b);e.y=G-28-e.hh*(u<14?1-(1-u/14)**2:u<24?1:1-((u-24)/20)**2);if(u>=44){e.m=0;e.s=-XS[2]}}}
   else if(e.k==='n'){const dx=p.x-e.x;e.vx=clamp(dx*.03,-1.5,1.5);if(e.q>0){e.vx=0;if(--e.q===0){shots.push({x:e.x+12,y:e.y+26,vx:0,vy:1,g:.13,box:1,n:0});sfx.box();e.s=0}}else if(e.s>75&&abs(dx)<26)e.q=26;e.x=clamp(e.x+e.vx,e.bx-200,e.bx+200);e.y=e.by+sin(t*.07)*5} // 보안 드론: 머리 위를 따라다니다 깜빡인 뒤 상자를 떨어뜨린다
   else if(e.k==='b'){e.x=e.bx+sin(e.s*.018)*70;e.y=e.by+sin(e.s*.05)*22;e.vx=cos(e.s*.018)}
   else{
@@ -518,7 +524,7 @@ function step(){
    if(e.k==='d'){const dx=p.x-e.x;if(e.q>0){e.q--;if(e.q===70){e.vy=-5.2;e.vx=(dx<0?-1:1)*3.3;e.g=0;if(abs(dx)<400)sfx.box()}else if(e.q>70)e.vx=(dx<0?-1:1)*.01;else if(e.g)e.vx=(e.vx<0?-1:1)*.9}else if(e.g&&abs(dx)<165&&abs(p.y-e.y)<60)e.q=100} // 스테이플러: 가까이 가면 부르르 떨다가 달려들어 문다
    e.vy=min(e.vy+.42,8);
    if(e.g&&e.k!=='f'){const nx=floor((e.vx>0?e.x+e.w+2:e.x-2)/T),ny=floor((e.y+e.h+6)/T),k=at(nx,ny);if(!solid(k)&&k!=='='||at(nx,ny-1)==='^')e.vx*=-1}
-   const v=e.vx,z=move(e);e.g=z.down?1:0;if(z.down)e.vy=0;if(z.side)e.vx=-v;if(e.y>H*T+40){L.en.splice(i,1);continue}
+   const v=e.vx,z=move(e);e.g=z.down?1:0;if(z.down)e.vy=0;if(z.side)e.vx=-v;if(e.x>lim){e.x=lim;e.vx=-abs(e.vx)}if(e.y>H*T+40){L.en.splice(i,1);continue}
   }
   if(hit(p,e)&&!p.deadT){
    if(p.pow>0){e.dead=1;e.vy=-5;sfx.stomp();coins+=2;fill(2);pop(e.x+12,e.y,'+2');puff(e.x+12,e.y+12,9,'#ffd23a');continue} // 무적이면 닿기만 해도 처치
