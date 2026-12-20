@@ -341,8 +341,11 @@ function bump([x,y]){
  const k=at(x,y),cx=x*T+16,cy=y*T;if(k!=='c'&&k!=='?'&&k!=='H')return;
  for(const e of L.en)if(!e.dead&&abs(e.x+12-cx)<26&&abs(e.y+e.h-cy)<8){e.dead=1;e.vy=-5}
  if(k==='c'){L.m[y][x]='.';got[x+','+y]='.';sfx.box();puff(cx,cy+16,10,'#d98a4a',4,5)}
- else{L.m[y][x]='u';got[x+','+y]='u';sfx.box();if(k==='?'){giveCoin(cx,cy-12);pop(cx,cy-10,'+1')}else{items.push({k:'coffee',x:cx-10,y:cy-22,w:20,h:20,vx:0,vy:-3});sfx.open()}}
+ else{L.m[y][x]='u';got[x+','+y]='u';sfx.box();if(k==='?'){giveCoin(cx,cy-12);pop(cx,cy-10,'+1')}else{items.push({k:'coffee',x:cx-10,y:cy-22,w:20,h:20,vx:rollDir(x,y)*1.5,vy:-4,top:cy});sfx.open()}}
 }
+function rollDir(x,y){ // 커피가 굴러 떨어질 쪽: 상자 줄 끝 바로 옆에 설 수 있는 바닥이 있는 쪽(점프로는 상자 위에 못 올라간다)
+ const ok=d=>{let a=x;while(solid(at(a+d,y)))a+=d;for(const n of[a+d,a+d*2])for(let b=y;b<=H;b++){const k=b>=H?'.':at(n,b);if(solid(k)){if(b-y>5||b-y<2)return 0;break}if(k==='^'||k==='J'||b>=H)return 0}return 1};
+ const f=p.f||1;return ok(f)?f:ok(-f)?-f:f}
 function bolt(x,y,warn=48){bolts.push({x,y,t:0,warn})}
 
 const mvAt=(m,t)=>{if(m.lp)return[m.a+(t*m.v+m.ph)%m.sp,m.by+sin((t+m.ph)*.05)*2];const s=(t+m.ph*60)*.022;return[m.bx+sin(s)*m.ax,m.by+sin(s)*m.ay]};
@@ -404,7 +407,7 @@ function step(){
  if(mode!=='play')return;
  for(const q of L.cp)if(!q.on&&abs(p.x-q.x)<22&&abs(p.y+28-q.y)<90){q.on=true;cpI=L.cp.indexOf(q);sfx.cp();puff(q.x,q.y-60,12,'#ffc928');pop(q.x,q.y-70,'여기부터 다시!')}
  /* 사탕 */
- for(let i=items.length;i--;){const q=items[i];q.vy=min(q.vy+.35,6);const z=move(q);if(z.down)q.vy=0;if(hit(p,q)){
+ for(let i=items.length;i--;){const q=items[i];q.vy=min(q.vy+.35,6);if(q.top!=null&&q.y>q.top)q.vx*=.88;const z=move(q);if(z.down){q.vy=0;if(q.top!=null&&q.y>q.top)q.vx=0}if(hit(p,q)){
    if(hearts>=3){if(!q.told){q.told=1;pop(q.x+10,q.y,'체력이 가득해요')}} // 가득 차면 먹지 않고 남겨 둔다
    else{items.splice(i,1);sfx.candy();if(q.k==='ramen'){hearts=3;pop(q.x+10,q.y,'야근엔 역시 컵라면!')}else{hearts++;pop(q.x+10,q.y,'체력 +1')}}}else if(q.y>600)items.splice(i,1)}
  /* 몬스터: j 젤리, f 개구리, b 번개구름, u 밤송이(밟기 불가) */
@@ -1014,7 +1017,7 @@ const start=d=>{if(d&&d.stage!=null&&d.on){load(d.stage);coins=d.coins|0;cpI=d.c
  idb('readonly',o=>o.getAllKeys()).then(async ks=>{for(const k of ks)await setImg(k,await idb('readonly',o=>o.get(k))).catch(()=>{});if(ks.length)fresh()}).catch(()=>{})};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({on:mode==='play'||mode==='pause'||mode==='over',stage:fl,coins,cp:cpI,got}));
 hot?.ready?hot.ready(start):start(hot?.data);
-window.__dev={FL,BOSS,mvAt,play,tick,draw,key,pick,ART,press:v=>press(v),buf:()=>{jBuf=8},get s(){return{mode,p,boss,hearts,coins,L,got,cam,t,endT,princess,clearT,bolts,crumb,waves,shots,tasks,piles,beat}},set(o){if(o.p)p=o.p;if(o.t!=null)t=o.t;if(o.hearts)hearts=o.hearts;if(o.mode)mode=o.mode;if(o.cr)crumb=o.cr;if(o.cp!=null)cpI=o.cp}};
+window.__dev={bump,FL,BOSS,mvAt,play,tick,draw,key,pick,ART,press:v=>press(v),buf:()=>{jBuf=8},get s(){return{mode,p,boss,hearts,coins,L,got,cam,t,endT,princess,clearT,bolts,crumb,waves,shots,tasks,piles,items,beat}},set(o){if(o.p)p=o.p;if(o.t!=null)t=o.t;if(o.hearts)hearts=o.hearts;if(o.mode)mode=o.mode;if(o.cr)crumb=o.cr;if(o.cp!=null)cpI=o.cp}};
 }
 </script>
 </body>
