@@ -868,8 +868,13 @@ function tiles(){
 const desk=()=>{const g=mate();return IMG[g+'_caged']?0:ART[g+'_desk']};
 function deskDraw(im,x,y){ // x 중앙, y 바닥
  const W=im.width,H2=im.height;c.save();if(small(im)){const m=c.getTransform();c.setTransform(1,0,0,1,Math.round(m.a*x+m.e-W/2),Math.round(m.d*y+m.f)-H2)}else{c.translate(x-W,y-H2*2);c.scale(2,2)}
- c.imageSmoothingEnabled=false;const dn=W===78&&sin(t*.05+2)<0?1:0;if(dn){c.drawImage(im,0,0,24,H2,0,0,24,H2);c.drawImage(im,42,0,36,H2,42,0,36,H2);c.drawImage(im,24,26,18,H2-26,24,26,18,H2-26);c.drawImage(im,24,0,18,26,24,1,18,26)}else c.drawImage(im,0,0); // 숨쉬기: 머리 쪽만 1도트
- if(W===78){const k=floor(t/7)%16;[27,38].forEach((hx,i)=>{const o=dn+(k<11&&k%2===i?1:0);if(o){c.drawImage(im,hx,25,6,1,hx,25+dn,6,o-dn+1);c.drawImage(im,hx,26,6,3-o,hx,26+o,6,3-o)}})} // 타닥타닥: 두 손을 번갈아 1도트씩 내려친다(사용자 요청). 위로 올리면 눈물을 가린다
+ c.imageSmoothingEnabled=false;const tn=floor(t/7),k=tn%16,dn=W===78&&k>10?1:0; // 열한 번 치고 다섯 박자 쉰다. 쉴 때 고개를 1도트 떨군다(한숨)
+ if(dn){c.drawImage(im,0,0,24,H2,0,0,24,H2);c.drawImage(im,42,0,36,H2,42,0,36,H2);c.drawImage(im,24,26,18,H2-26,24,26,18,H2-26);c.drawImage(im,24,0,18,26,24,1,18,26)}else c.drawImage(im,0,0); // 숨쉬기: 머리 쪽만 1도트
+ if(W===78)[27,38].forEach((hx,i)=>{const tap=!dn&&k%2===i;if(!dn&&!tap)return;
+  if(tap){const key=im===ART.key_desk,P={b:'#33516d',k:'#261932',s:'#ffcb98',m:'#d72c7a',p:'#fc4896'},a=key?['bbbkss','kbbbkk']:['kmmmpp','pmmkkk'];[...a[i]].forEach((q,x)=>{c.fillStyle=P[q];c.fillRect(hx+x,25,1,1)})} // 손이 내려간 자리는 몸과 의자 색으로 채워 외곽선을 1도트로 유지
+  c.drawImage(im,hx,25,6,3,hx,26,6,3)}); // 타닥타닥: 두 손을 번갈아 1도트씩 내려친다(사용자 요청). 위로 올리면 눈물을 가린다
+ if(W===78){const g=floor(tn/16),LN=[10,7,12,5,9,11,6];c.fillStyle='#244060';c.fillRect(45,16,14,8); // 모니터: 손 박자에 맞춰 한 글자씩 찍히고, 한 줄이 끝나면 위로 밀린다(사용자 요청)
+  for(let r=0;r<4;r++){const q=g+r,len=LN[q%7],w=r<3?len:min(len,Math.ceil(min(k+1,11)*len/11));c.fillStyle=q%3===1?'#ffcc6c':'#76eada';c.fillRect(46,16+r*2,w,1);if(r===3&&(k<11||k%4<2)){c.fillStyle='#fff6db';c.fillRect(46+w,22,1,1)}}}
  c.restore();
  const X=x-12,Y=y-78+sin(t*.06)*2;po('#1d1233',X-7,Y-5,X+7,Y-5,X,Y+6);rr(X-23,Y-28,46,25,8,'#1d1233');rr(X-21,Y-26,42,21,6,'#fff6dc');po('#fff6dc',X-4,Y-6,X+4,Y-6,X,Y+2);label('ㅠㅠ',X,Y-7+(t%80<40?0:1),16,'#2f7fd0','center')} // 말풍선
 function cage(q){const open=q.free&&endT,D=desk();if(D){if(!open){if(q.free||mode==='title')deskDraw(D,q.x,q.y+62)}else lady(q.x,q.y+62,t,0);return}
