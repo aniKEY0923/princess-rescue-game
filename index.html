@@ -446,7 +446,7 @@ function step(){
  for(let i=pops.length;i--;){pops[i].y-=.7;if(--pops[i].a<=0)pops.splice(i,1)}
  for(const m of L.mv){const[nx,ny]=mvAt(m,t),wrap=m.lp&&m.x!=null&&(m.d<0?nx>m.x:nx<m.x);m.dx=wrap?0:nx-(m.x??nx);m.dy=ny-(m.y??ny);m.x=nx;m.y=ny;if(wrap&&p.on===m)p.on=null}
  if(endT){endStep();return}
- if(clearT){clearT++;gateStep();p.vx=1.6;p.vy+=.5;p.run+=.2;p.f=1;move(p);{const q=L.gate.x+39;if(p.x>q){p.x=q;p.vx=0}}
+ if(clearT){clearT++;gateStep();p.vx=1.6;p.vy=min(p.vy+.5,9);p.run+=.2;p.f=1;if(move(p).down)p.vy=0;{const q=L.gate.x+39;if(p.x>q){p.x=q;p.vx=0}}
   if(clearT===2)jBuf=0;if(jBuf>0&&clearT>C0&&clearT<CE)clearT=CE; // 점프를 누르면 바로 끝까지
    if(clearT>=C0&&clearT<CE&&clearT%3===0&&(clearT-C0)%CP<CP-5&&PTS()[floor((clearT-C0)/CP)][1])tone(700+(clearT-C0)*7,0,.04,'square',.06);
    if(clearT===CE){const x=L.gate.x+34,y=L.gate.y-134;seq([1319,1760],.1,'triangle',.22);shake=5;for(const q of[-1,1])puff(x+q*40,y,8,'#ffc928',3,4)}jBuf=0;
