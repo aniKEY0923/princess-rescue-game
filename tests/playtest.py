@@ -28,7 +28,7 @@ while(Q.length&&performance.now()-T0<ms){
    if(s.clearT||s.p.x>goalX&&(seg===null||s.p.g)){win=it;ok=0;break}}
   if(win&&Object.values(suns).every(v=>v))return{win,it,suns,ms:performance.now()-T0};
   if(win&&!ok){ }
-  if(!ok)continue;const s=D.s,k=[Math.round(s.p.x/14),Math.round(s.p.y/14),Math.round(s.p.vy/3),Math.round(s.p.vx/2.5),j,s.p.sw||0,s.p.tb||0,L.lz.length?Math.floor(s.t/30)%5:0,Math.floor(s.p.gl/22),Math.floor((s.p.fv||0)/60),L.mv.length?Math.floor(s.t/70)%4:0].join();
+  if(!ok)continue;const s=D.s,k=[Math.round(s.p.x/14),Math.round(s.p.y/14),Math.round(s.p.vy/3),Math.round(s.p.vx/2.5),j,s.p.sw||0,s.p.tb||0,L.lz.length?Math.floor(s.t/30)%5:0,Math.floor(s.p.gl/22),Math.floor((s.p.fv||0)/60),L.mv.length?Math.floor(s.t/70)%4:0,L.spot.length||L.dr.length?Math.floor(s.t/56)%8:0,L.gust?Math.floor(s.t/96)%10:0].join();
   if(seen.has(k))continue;seen.add(k);best=Math.max(best,s.p.x);const z=snap();z.j=j;Q.push(z)}
  if(it%50===0)Q.sort((a,b)=>a.p.x-b.p.x)}
 return{win,it,suns,best:best/32,left:Q.length}}'''
@@ -45,6 +45,8 @@ for(let k=0;k<6;k++){D.play(n);let a=D.s.L.arena[0],b=D.s.L.arena[1];D.s.p.x=a+5
    else if(K){dir=px<K.tx?-1:1;if(px<a+40)dir=1;if(px>b-40)dir=-1}
    else if(ret&&F&&B.st==='fly'){dir=Math.abs(F.x-px)>6?Math.sign(F.x-px):0;if(Math.abs(F.x-px)<60)j=1}
    else{const X=(a+b)/2+B.d*40;dir=Math.abs(X-px)>20?Math.sign(X-px):0}}
+  else if(K&&!thr){dir=px<K.tx?-1:1;if(px<a+40)dir=1;if(px>b-40)dir=-1} // 북대표(대리 시절)의 일감
+  else if(F&&B.st==='fly'&&!thr){dir=Math.abs(F.x-px)>6?Math.sign(F.x-px):0;if(Math.abs(F.x-px)<60)j=1}
   else if(s.orgs.length&&(B.st==='aim'||B.st==='slam')){dir=bx>(a+b)/2?-1:1;if(Math.abs(bx-px)>150)dir=0;if(W)j=1}
   else if(B.st!=='stun'&&s.orgs.some(q=>px>q.x0*T-70&&px<(q.x1+1)*T+70)){ // 북본부장: 없어질 바닥에서 나가고, 구멍은 건너지 않는다
    const q=s.orgs.find(q=>px>q.x0*T-70&&px<(q.x1+1)*T+70),c=(q.x0+q.x1+1)*T/2;dir=px<c?-1:1;if(q.x0*T-a<40)dir=1;if(b-(q.x1+1)*T<40)dir=-1;if(px<q.x0*T-34||px>(q.x1+1)*T+34)dir=thr?(px<c?-1:1):0;if(S||W||q.st===1&&px>q.x0*T-12&&px<(q.x1+1)*T+12)j=1}
