@@ -868,7 +868,9 @@ function tiles(){
 const desk=()=>{const g=mate();return IMG[g+'_caged']?0:ART[g+'_desk']};
 function deskDraw(im,x,y){ // x 중앙, y 바닥
  const W=im.width,H2=im.height;c.save();if(small(im)){const m=c.getTransform();c.setTransform(1,0,0,1,Math.round(m.a*x+m.e-W/2),Math.round(m.d*y+m.f)-H2)}else{c.translate(x-W,y-H2*2);c.scale(2,2)}
- c.imageSmoothingEnabled=false;if(W===78&&sin(t*.05+2)<0){c.drawImage(im,0,0,24,H2,0,0,24,H2);c.drawImage(im,42,0,36,H2,42,0,36,H2);c.drawImage(im,24,26,18,H2-26,24,26,18,H2-26);c.drawImage(im,24,0,18,26,24,1,18,26)}else c.drawImage(im,0,0);c.restore(); // 숨쉬기: 머리 쪽만 1도트
+ c.imageSmoothingEnabled=false;const dn=W===78&&sin(t*.05+2)<0?1:0;if(dn){c.drawImage(im,0,0,24,H2,0,0,24,H2);c.drawImage(im,42,0,36,H2,42,0,36,H2);c.drawImage(im,24,26,18,H2-26,24,26,18,H2-26);c.drawImage(im,24,0,18,26,24,1,18,26)}else c.drawImage(im,0,0); // 숨쉬기: 머리 쪽만 1도트
+ if(W===78){const k=floor(t/7)%16;[27,38].forEach((hx,i)=>{const o=dn+(k<11&&k%2===i?1:0);if(o){c.drawImage(im,hx,25,6,1,hx,25+dn,6,o-dn+1);c.drawImage(im,hx,26,6,3-o,hx,26+o,6,3-o)}})} // 타닥타닥: 두 손을 번갈아 1도트씩 내려친다(사용자 요청). 위로 올리면 눈물을 가린다
+ c.restore();
  const X=x-12,Y=y-78+sin(t*.06)*2;po('#1d1233',X-7,Y-5,X+7,Y-5,X,Y+6);rr(X-23,Y-28,46,25,8,'#1d1233');rr(X-21,Y-26,42,21,6,'#fff6dc');po('#fff6dc',X-4,Y-6,X+4,Y-6,X,Y+2);label('ㅠㅠ',X,Y-7+(t%80<40?0:1),16,'#2f7fd0','center')} // 말풍선
 function cage(q){const open=q.free&&endT,D=desk();if(D){if(!open){if(q.free||mode==='title')deskDraw(D,q.x,q.y+62)}else lady(q.x,q.y+62,t,0);return}
  if(!open){ln('#35213c',3,q.x,-60,q.x,q.y);c.globalAlpha=.35;sunRay(q.x,q.y+34,52,14,t*.01,'#ffd95a');c.globalAlpha=1}
