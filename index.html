@@ -389,25 +389,26 @@ const left=()=>max(0,L.lim-floor(frames/60)); // 남은 시간. 0이 되면 죽�
 const C0=78,CP=30,CE=C0+CP*3; // 점수가 오르기 시작하는 때, 항목마다 걸리는 프레임, 다 오른 때(clearT)
 const rolled=()=>floor(PTS().reduce((a,q,i)=>a+q[1]*clamp((clearT-C0-i*CP)/(CP-5),0,1),0));
 function rec(){newRec=newSc=0;if(dbg)return;const A=sv().best,k=ix(),b=A[k],s=score();newRec=!b||frames<b.f;newSc=s>(b?.s||0);A[k]={f:newRec?frames:b.f,w:newRec?who():b.w,s:max(s,b?.s||0)};store()} // 스테이지 최고 기록(시간 f, 점수 s)
-/* 이번 판 점수(run): 시작한 층부터 통과한 층 점수를 더한다. 죽고 "다시 도전"해도 점수는 그대로 이어진다. 한마디를 남길 때마다 기록부에 새 줄이 생긴다(사용자 결정, 2026-12-21).
+/* 이번 판 점수(run): 시작한 층부터 통과한 층 점수를 더한다. 죽고 "다시 도전"해도 점수는 그대로 이어진다.
+ 같은 판(run.id, 기록의 r)은 기록부에 나중 기록 한 줄만, 새 판은 같은 기기여도 따로 한 줄(사용자 결정, 2026-12-22). 같은 판: 다음 층, 다시 도전, 처음 화면의 "이어서 하기". 새 판: 모험 시작, 처음부터, 층 고르기.
  기록부: 한마디를 모두가 같이 본다(사용자 요청, 2026-12-20). NET은 Firebase 실시간 데이터베이스 주소. 점검용(?preview)은 기록이 섞이지 않게 꺼 두고, 꺼져 있거나 연결이 안 되면 이 기기 기록(save.log, 10위까지)만 보인다.
- 규칙은 docs/firebase-rules.json. 새로 쓰기만 되고 고치거나 지울 수 없다. 올라간 줄은 모두 보여 준다(점수 순 50줄) */
+ 규칙은 docs/firebase-rules.json. 새로 쓰기만 되고 고치거나 지울 수 없다. 그래서 같은 판을 다시 적으면 새 줄이 올라가고, 보여 줄 때 판마다 가장 나중 줄만 남긴다(점수 순 50줄) */
 const NET=DEV?sessionStorage.getItem('net')||'':'https://gngcompany-ff4d7-default-rtdb.asia-southeast1.firebasedatabase.app';let net=null,netT=0,netOff=0;
 async function netSync(){if(!NET)return; // 못 보낸 기록을 보내고 목록을 새로 받는다
  if(Date.now()-netT<15000&&!save.out?.length)return;netT=Date.now();
  try{while(save.out?.length){const{s,t,w,a,b,e,r}=save.out[0],q=await fetch(NET+'/log.json',{method:'POST',body:JSON.stringify({s,t,w,a,b,e,r,d:{'.sv':'timestamp'}})});if(q.status>=500)throw 0;save.out.shift();store()}
   const q=await fetch(NET+'/log.json?orderBy=%22s%22&limitToLast=80');if(!q.ok)throw 0;const M=new Map();
-  for(const[k,v]of Object.entries(await q.json()||{})){const e={s:+v.s||0,t:String(v.t||'').slice(0,40),w:v.w==='bok'?'bok':'key',a:+v.a||1,b:+v.b||1,e:v.e?1:0,r:+v.r||0,d:+v.d||0};if(e.s>0)M.set(k,e)} // 한마디마다 한 줄(사용자 결정, 2026-12-21. 전에는 같은 판을 한 줄로 묶어 메시지가 가려졌다)
+  for(const[k,v]of Object.entries(await q.json()||{})){const e={s:+v.s||0,t:String(v.t||'').slice(0,40),w:v.w==='bok'?'bok':'key',a:+v.a||1,b:+v.b||1,e:v.e?1:0,r:+v.r||0,d:+v.d||0},id=e.r||k,o=M.get(id);if(e.s>0&&(!o||e.d>o.d||e.d===o.d&&e.s>o.s))M.set(id,e)} // 판(r)마다 가장 나중 줄 하나. r이 없는 옛 줄은 따로
   net=[...M.values()].sort((a,b)=>b.s-a.s||a.d-b.d).slice(0,50);netOff=0}catch(_){netOff=1}
  if(mode==='title'&&pickF===2||(mode==='over'||mode==='end')&&said)show();else{const l=$('name')?.querySelector('label');if(l)l.textContent=nameMsg()}}
 const newRun=n=>({s:0,from:n,id:Date.now()*1e3+floor(random()*1e3)});let run=newRun(0),said=0;
 const live=()=>coins*100+Object.values(got).filter(v=>v==='S').length*1000, // 깨기 전이라 시간 보너스는 없다
  total=()=>run.s+(mode==='clear'||mode==='end'?score():live()),
- logList=()=>net||save.log||[],
- logPts=()=>total(),logRank=s=>{const A=logList(),i=A.findIndex(q=>s>q.s);return i<0?A.length:i},
+ logList=()=>net||save.log||[],logMine=()=>logList().find(q=>q.r&&q.r===run.id),logRest=()=>logList().filter(q=>q!==logMine()),
+ logPts=()=>max(total(),logMine()?.s||0),logRank=s=>{const A=logRest(),i=A.findIndex(q=>s>q.s);return i<0?A.length:i},
  logOk=()=>!dbg&&!run.dbg&&total()>0&&(NET||logRank(logPts())<10),
- logAdd=t=>{const e={s:logPts(),r:newRun(0).id,t:t.trim().replace(/\s+/g,' ').slice(0,40)||'이름 없는 야근러',w:who(),a:FL[run.from].n,b:FL[fl].n,e:mode==='end'?1:0,d:Date.now()},put=(A,n)=>{const i=A.findIndex(q=>e.s>q.s);A.splice(i<0?A.length:i,0,e);return A.slice(0,n)}; // r: 한마디마다 새 번호(남긴 줄을 표시할 때 쓴다)
-  save.log=put(save.log||[],10);if(net)net=put(net,50);if(NET)save.out=[...(save.out||[]),e].slice(-20);store();netSync();return e.r},
+ logAdd=t=>{const e={s:logPts(),r:run.id,t:t.trim().replace(/\s+/g,' ').slice(0,40)||'이름 없는 야근러',w:who(),a:FL[run.from].n,b:FL[fl].n,e:mode==='end'?1:0,d:Date.now()},put=(A,n)=>{A=A.filter(q=>!(q.r&&q.r===e.r));const i=A.findIndex(q=>e.s>q.s);A.splice(i<0?A.length:i,0,e);return A.slice(0,n)}; // 같은 판의 옛 줄은 이 줄로 바뀐다
+  save.log=put(save.log||[],10);if(net)net=put(net,50);if(NET)save.out=[...(save.out||[]).filter(q=>q.r!==e.r),e].slice(-20);store();netSync();return e.r},
  nameMsg=()=>`기록부 ${logRank(logPts())+1}위! 한마디를 남겨 주세요${NET?' (모두에게 보여요)':''}`;
 const recLine=()=>{const b=sv().best[ix()];return '점수 '+num(score())+(dbg||!b?'':newSc?' · 최고 점수!':' (최고 '+num(b.s)+')')+'\n'+recTime()};
 const recTime=()=>{const b=sv().best[ix()];return dbg?'테스트 이동을 써서 기록하지 않았어요':newRec?'새 기록! '+mmss(b.f):b?'최고 기록 '+mmss(b.f)+' ('+WHO[b.w]+')':''};
