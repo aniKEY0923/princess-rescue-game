@@ -69,6 +69,28 @@ body.ttl #pad{display:none}
 #card .rec canvas{width:36px;height:30px}
 #card .tot{font-size:13px;color:#a99cc8}
 #panel #msg:empty{display:none}
+#acts:has(#card){max-width:360px}#acts:has(#card) button:not(.go){flex:1 1 0} /* 버튼 줄을 성적표 너비에 맞춘다 */
+/* 성적표 연출(사용자: "너무 정적이다", 2026-12-22): 판이 튀어 들어오고 → 점수가 올라가고 → 칸이 하나씩 → 도장 쾅. 그 뒤엔 얼굴·하트가 까딱이고 다음 층 버튼이 숨 쉰다 */
+#card{animation:cardIn .45s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes cardIn{from{transform:translateY(-26px) scale(.85);opacity:0}to{transform:none;opacity:1}}
+#card .row span{animation:pop .35s cubic-bezier(.3,1.8,.5,1) both}
+#card .row span:nth-child(1){animation-delay:.35s}#card .row span:nth-child(2){animation-delay:.5s}#card .row span:nth-child(3){animation-delay:.65s}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+#card .rec,#card .tot,#card small{animation:fadeUp .4s 1s both}
+@keyframes fadeUp{from{transform:translateY(6px);opacity:0}to{transform:none;opacity:1}}
+#card .new{animation-delay:1.15s}
+#card .row canvas{animation:bob 1.2s 1.2s ease-in-out infinite}#card .row span:nth-child(2) canvas{animation-delay:1.4s}#card .row span:nth-child(3) canvas{animation-delay:1.6s}
+#card .rec canvas{animation:hop .9s 1.3s steps(2) infinite}
+@keyframes bob{50%{transform:translateY(-3px)}}
+@keyframes hop{50%{transform:translateY(-3px)}}
+#card .sc.up{animation:bump .25s}
+@keyframes bump{40%{transform:scale(1.18)}}
+#card::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,#fff0 40%,#ffffff22 50%,#fff0 60%) -200% 0/300% 100% no-repeat;animation:shine 3.2s 1.4s infinite}
+#card{position:relative;overflow:hidden}
+@keyframes shine{0%{background-position:150% 0}40%,100%{background-position:-150% 0}}
+#acts:has(#card) .go{animation:fadeUp .3s .9s both,breathe 1.6s 1.5s ease-in-out infinite}
+@keyframes breathe{50%{transform:translateY(-3px);box-shadow:0 7px 0 #150b28,0 0 18px #ffc92866}}
+#acts:has(#card) button:not(.go){animation:fadeUp .3s 1s both}
 @media (orientation:landscape) and (max-height:560px){#panel.mid #acts{margin-top:6px;gap:8px}#acts #card{padding:6px 10px;gap:3px;margin:0 auto}#card .sc{font-size:26px}#card .new{font-size:13px}#card .row{margin-top:0}#card .row span{padding:2px;font-size:15px}#card .rec{min-height:0;font-size:13px}#card .rec canvas{width:29px;height:24px}#card .tot{font-size:12px}#acts button{min-height:44px;padding:4px 16px}}
 @media (orientation:landscape) and (max-height:560px){
  #pad{position:absolute;inset:auto 0 0 0;height:auto;background:none;border:0;padding:0 22px 14px;pointer-events:none}
@@ -1230,7 +1252,11 @@ function card(n){ // 층 통과 성적표: 총점, 최고 점수 배지, 하트�
  <div class="row"><span><canvas data-k="coin"></canvas>${coins}</span><span><canvas data-k="key"></canvas>${n}/3</span><span><canvas data-k="clock"></canvas>${mmss(frames)}</span></div>
  <div class="rec">${dbg?'테스트 이동을 써서 기록하지 않았어요':b?`${newRec?'<em class="new">새 기록!</em>':'최고 기록'} ${mmss(b.f)}<canvas class="fc" aria-label="${esc(WHO[b.w]||'')}"></canvas>`:''}</div>
  <div class="tot">이번 판 합계 ${num(total())}점</div>`;
- d.querySelectorAll('[data-k]').forEach(el=>icon(el,el.dataset.k));const f=d.querySelector('.fc');if(f)head(f,b.w);$('acts').append(d)}
+ d.querySelectorAll('[data-k]').forEach(el=>icon(el,el.dataset.k));const f=d.querySelector('.fc');if(f)head(f,b.w);$('acts').append(d);countUp(d.querySelector('.sc'),score())}
+const countUp=(el,to)=>{ // 점수가 0부터 올라간다(약 0.8초, 띠링 소리). 움직임 줄이기 설정이면 바로 보여 준다
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const t0=performance.now()+300,D=800;let k=0;el.textContent='0';
+ const go=now=>{if(!el.isConnected)return;const q=min(1,max(0,(now-t0)/D)),v=q<1?floor(to*(1-(1-q)**3)/100)*100:to;el.textContent=num(v);
+  if(q>0&&q<1&&++k%5===0)tone(700+q*700,0,.04,'square',.03);if(q<1)requestAnimationFrame(go);else{el.classList.add('up');tone(880,0,.09,'square',.06);tone(1320,ac?ac.currentTime+.08:0,.16,'triangle',.06)}};requestAnimationFrame(go)};
 const head=(el,w)=>{const im=art(w,'idle');if(!im){face(el,w);return}const s=im.width/24,x=el.getContext('2d');el.width=18*s;el.height=15*s;x.imageSmoothingEnabled=false;x.drawImage(im,3*s,0,18*s,15*s,0,0,18*s,15*s)}; // 대기 그림(24×24)의 머리 부분만
 const logBox=hot=>{const o=document.createElement('ol');o.id='log';logList().forEach((q,i)=>{const l=document.createElement('li');if(i===hot)l.className='hot';l.innerHTML=`<b>${i+1}</b><canvas></canvas><span>${esc(q.t)}<small>${q.a<q.b?q.a+'층~':''}${q.b}층${q.e?' · 퇴근 성공!':''}</small></span><em>${num(q.s)}</em>`;face(l.querySelector('canvas'),q.w==='bok'?'bok':'key');o.append(l)});$('acts').append(o)};
 const nameBox=()=>{ // 10위 안이면 한마디를 남긴다
