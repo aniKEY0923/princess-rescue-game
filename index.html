@@ -69,7 +69,7 @@ body.ttl #pad{display:none}
  <div id="panel"><h1 id="ttl">굿앤그컴퍼니</h1><p id="msg"></p><div id="who" hidden></div><div id="acts"></div></div>
  <button id="dev" hidden aria-label="개발: 그림·글 바꾸기">개발</button>
  <div id="top">
-  <button id="snd" aria-label="소리 켜기/끄기"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="wave" d="M17 8.5a5 5 0 0 1 0 7M19.5 6a9 9 0 0 1 0 12"/></svg></button>
+  <button id="snd" aria-label="소리 켜기/끄기"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="wave" d="M17 8.5a5 5 0 0 1 0 7M19.5 6a9 9 0 0 1 0 12"/><path id="slash" d="M3.5 3.5l17 17"/></svg></button>
   <button id="pau" aria-label="일시정지"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
  </div>
 </main>
@@ -1197,7 +1197,9 @@ const nameBox=()=>{ // 10위 안이면 한마디를 남긴다
  const i=f.querySelector('input');i.value=save.say||'';f.onsubmit=e=>{e.preventDefault();save.say=i.value.trim().slice(0,40);said=logAdd(i.value);i.blur();show()};$('acts').append(f)};
 const pause=()=>{if(mode==='play'&&!endT&&!clearT){mode='pause';show()}};
 $('pau').onclick=pause;
-const mute=()=>{audio();save.mute=!save.mute;if(master)master.gain.value=save.mute?0:.5;$('wave').style.display=save.mute?'none':'';store()};$('snd').onclick=mute;$('wave').style.display=save.mute?'none':'';
+const sndIcon=()=>{$('wave').style.display=save.mute?'none':'';$('slash').style.display=save.mute?'':'none'}; // 무음이면 스피커에 빗금(사용자 요청, 2026-12-22)
+const boop=()=>{const go=()=>{tone(520,0,.11,'square',.09,1300);tone(1300,ac.currentTime+.08,.12,'triangle',.08,1900)};if(!ac)return;ac.state==='running'?go():ac.resume().then(go).catch(()=>{})}; // 소리를 켤 때 "뿅"
+const mute=()=>{audio();save.mute=!save.mute;if(master)master.gain.value=save.mute?0:.5;sndIcon();if(!save.mute)boop();store()};$('snd').onclick=mute;sndIcon();
 addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 
 /* ========== 입력 ========== */
