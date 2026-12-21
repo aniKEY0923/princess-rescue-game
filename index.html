@@ -56,6 +56,20 @@ body.ttl #pad{display:none}
 @media (orientation:landscape) and (max-height:560px){body.ttl #panel #msg{white-space:normal}}
 #msg .nm{color:#ffc928;font-weight:normal} /* 첫 화면 이야기의 캐릭터 이름 강조(사용자 요청, 2026-12-22) */
 @media (orientation:landscape) and (max-height:320px){body.ttl #msg{display:none}}
+/* 층 통과 성적표(사용자 요청, GPT 안 "아케이드 성적표", 2026-12-22): 총점을 크게, 하트·열쇠·시간은 아이콘 칸, 최고 기록은 캐릭터 얼굴로 */
+#acts #card{flex:1 1 100%;max-width:360px;margin:0 auto 4px;padding:14px 12px 12px;background:#24164a;border:3px solid #8f7ad0;border-radius:6px;box-shadow:0 4px 0 #150b28;display:flex;flex-direction:column;align-items:center;gap:7px}
+#card .sc{font-weight:400;font-size:42px;line-height:1;color:var(--sun);text-shadow:0 3px 0 #1d1233}
+#card .new{font-style:normal;color:#1d1233;background:var(--sun);padding:1px 10px;border-radius:4px;font-size:15px;animation:stamp .4s .2s both}
+@keyframes stamp{from{transform:scale(2.4) rotate(-10deg);opacity:0}to{transform:none;opacity:1}}
+#card small{font-size:14px;color:#cfc6e0}
+#card .row{display:flex;gap:8px;width:100%;margin-top:3px}
+#card .row span{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:6px 2px;background:#1a1036;border-radius:6px;font-size:18px}
+#card canvas{width:24px;height:24px;image-rendering:pixelated;object-fit:contain;flex:none}
+#card .rec{display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;color:#cfc6e0;min-height:30px}
+#card .rec canvas{width:36px;height:30px}
+#card .tot{font-size:13px;color:#a99cc8}
+#panel #msg:empty{display:none}
+@media (orientation:landscape) and (max-height:560px){#panel.mid #acts{margin-top:6px;gap:8px}#acts #card{padding:6px 10px;gap:3px;margin:0 auto}#card .sc{font-size:26px}#card .new{font-size:13px}#card .row{margin-top:0}#card .row span{padding:2px;font-size:15px}#card .rec{min-height:0;font-size:13px}#card .rec canvas{width:29px;height:24px}#card .tot{font-size:12px}#acts button{min-height:44px;padding:4px 16px}}
 @media (orientation:landscape) and (max-height:560px){
  #pad{position:absolute;inset:auto 0 0 0;height:auto;background:none;border:0;padding:0 22px 14px;pointer-events:none}
  #lr,#jump{pointer-events:auto;opacity:.62}#lr{height:84px}#jump{width:96px;height:96px}
@@ -1205,9 +1219,19 @@ function show(){
  if(m==='title'){set(tx('title'),tx('intro'));{const n=esc(WHO[mate()]);$('msg').innerHTML=esc(tx('intro')).split(n).join(`<span class="nm">${n}</span>`)}whoRow();const o=max(0,FL.findIndex(q=>q.n===sv().open));btn(`${o?'이어서 하기':'모험 시작'}<small>${esc(jo(WHO[mate()],'을','를'))} 구하러 가자!${o?' ('+FL[o].n+'층부터)':''}</small>`,()=>play(o,0,0),'go');if(o)btn('처음부터',()=>{const V=sv();V.top=reach();V.open=1;store();play(0)},'ed hf');btn('층 고르기',()=>{pickF=1;show()},'ed hf');btn('기록부',()=>{pickF=2;netT=0;show();netSync()},'ed hf')}
  if(m==='pause'){set('잠깐 쉬는 중','키보드는 ← → 이동, 스페이스 점프');btn('계속하기',()=>play(fl,1),'go');btn('이 층 처음부터',()=>play(fl,0,1));if(DEV){btn(L.arena?'테스트: 보스 앞으로':'테스트: 끝 앞으로',()=>{cpI=L.cp.length-1;hearts=3;load(fl,1);dbg=1;run.dbg=1;play(fl,1)});if(fl<FL.length-1)btn('테스트: '+FL[fl+1].n+'층으로',()=>{run.dbg=1;play(fl+1,0,1)})} /* ?preview 전용 점검 도구 */btn('처음 화면',home)}
  if(m==='over'){set(tOut?'시간 초과! 오늘도 야근이에요':'앗, 오늘도 야근이에요',`${run.from<fl?FL[run.from].n+'층~':''}${FL[fl].n}층 · 이번 판 점수 ${num(total())}점`);nameBox();btn('다시 도전<small>'+(cpI>=0?'마지막 정수기에서':'이 층 처음부터')+', 점수는 그대로</small>',retry,'go');btn('처음 화면',home)}
- if(m==='clear'){set(fname(fl)+' 통과!',res+'\n'+recLine());btn('다음: '+esc(fname(fl+1)),()=>{run={s:run.s+score(),from:run.from,id:run.id,dbg:run.dbg||dbg};play(fl+1,0,1)},'go');btn('다시 하기',()=>play(fl,0,1));btn('처음 화면',home)}
+ if(m==='clear'){set(fname(fl)+' 통과!','');card(n);btn('다음: '+esc(fname(fl+1)),()=>{run={s:run.s+score(),from:run.from,id:run.id,dbg:run.dbg||dbg};play(fl+1,0,1)},'go');btn('다시 하기',()=>play(fl,0,1));btn('처음 화면',home)}
  if(m==='end'){P.className='end';set(tx('endT'),tx('endM')+'\n'+res+'\n'+recLine()+(FL.every((q,i)=>sv().suns[ix(i)]===3)?'\n'+tx('item')+' '+FL.length*3+'개를 전부 모았어요!':'')+'\n이번 판 점수 '+num(total())+'점');nameBox();btn('처음 화면',()=>{save.run=null;store();home()},'go')}
 }
+const CLK=['..####..','.#....#.','#..#...#','#..#...#','#..###.#','#......#','.#....#.','..####..']; // 시계 아이콘(8×8 도트)
+const icon=(el,k)=>{const x=el.getContext('2d');if(k==='clock'){el.width=el.height=8;x.fillStyle='#8fd8ff';CLK.forEach((r,j)=>[...r].forEach((q,i)=>{if(q==='#')x.fillRect(i,j,1,1)}));return}const im=one('item_'+k);if(im){el.width=im.width;el.height=im.height;x.imageSmoothingEnabled=false;x.drawImage(im,0,0)}};
+function card(n){ // 층 통과 성적표: 총점, 최고 점수 배지, 하트·열쇠·시간 칸, 최고 기록(그 기록을 낸 캐릭터 얼굴), 이번 판 합계
+ const b=sv().best[ix()],d=document.createElement('div');d.id='card';
+ d.innerHTML=`<b class="sc">${num(score())}</b>${dbg?'':newSc?'<em class="new">★ 최고 점수!</em>':b?`<small>최고 점수 ${num(b.s)}</small>`:''}
+ <div class="row"><span><canvas data-k="coin"></canvas>${coins}</span><span><canvas data-k="key"></canvas>${n}/3</span><span><canvas data-k="clock"></canvas>${mmss(frames)}</span></div>
+ <div class="rec">${dbg?'테스트 이동을 써서 기록하지 않았어요':b?`${newRec?'<em class="new">새 기록!</em>':'최고 기록'} ${mmss(b.f)}<canvas class="fc" aria-label="${esc(WHO[b.w]||'')}"></canvas>`:''}</div>
+ <div class="tot">이번 판 합계 ${num(total())}점</div>`;
+ d.querySelectorAll('[data-k]').forEach(el=>icon(el,el.dataset.k));const f=d.querySelector('.fc');if(f)head(f,b.w);$('acts').append(d)}
+const head=(el,w)=>{const im=art(w,'idle');if(!im){face(el,w);return}const s=im.width/24,x=el.getContext('2d');el.width=18*s;el.height=15*s;x.imageSmoothingEnabled=false;x.drawImage(im,3*s,0,18*s,15*s,0,0,18*s,15*s)}; // 대기 그림(24×24)의 머리 부분만
 const logBox=hot=>{const o=document.createElement('ol');o.id='log';logList().forEach((q,i)=>{const l=document.createElement('li');if(i===hot)l.className='hot';l.innerHTML=`<b>${i+1}</b><canvas></canvas><span>${esc(q.t)}<small>${q.a<q.b?q.a+'층~':''}${q.b}층${q.e?' · 퇴근 성공!':''}</small></span><em>${num(q.s)}</em>`;face(l.querySelector('canvas'),q.w==='bok'?'bok':'key');o.append(l)});$('acts').append(o)};
 const nameBox=()=>{ // 10위 안이면 한마디를 남긴다
  if(said||!logOk()){if(said)logBox(logList().findIndex(q=>q.r===said));return}
