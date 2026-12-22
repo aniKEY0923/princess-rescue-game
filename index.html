@@ -100,15 +100,16 @@ body.menu #pad{display:none} /* 메뉴가 떠 있는 동안(첫 화면, 죽은 �
 #panel.pz{background:#1d1233cc}#panel.pz #ttl{display:none}#panel.pz #acts{max-width:360px;margin-top:0;gap:10px}
 #panel.pz #card{padding:0 0 12px;gap:10px;margin-bottom:4px;animation-duration:.25s}#panel.pz #card::after{content:none}
 #card .ti{width:100%;padding:9px 0 8px;font-weight:400;font-size:24px;line-height:1.2;color:#3b1d05;background:var(--sun);border-bottom:3px solid #8f7ad0}
-#card .me{display:flex;align-items:flex-end;justify-content:center;gap:10px}#card .me .fc{width:58px;height:48px;animation:hop 1.4s steps(2) infinite}#card .me .cf{width:32px;height:32px}
+#card .me{display:flex;align-items:flex-end;justify-content:center;gap:10px}#card .me .fc{width:58px;height:48px;animation:hop 1.4s steps(2) infinite}#card .fc.rd{position:relative;top:3px}#card .me .fc.rd{width:51px;height:48px}#card .top .fc.rd{width:40px;height:38px}#card .me .cf{width:32px;height:32px}
 #card .fn{font-weight:400;font-size:20px;line-height:1.2;color:#fff6dc}
 #panel.pz #card .row{padding:0 12px;margin:0}#panel.pz #card .row span,#panel.pz #card small{animation:none}#panel.pz #card .row canvas{animation:none}
 #card .kb{display:none;gap:6px;align-items:center;font-size:13px;color:#a99cc8}#card kbd{font:inherit;color:#fff6dc;background:#4a2f7a;border-radius:3px;box-shadow:0 2px 0 #150b28;padding:1px 7px}
 @media (hover:hover) and (pointer:fine){#card .kb{display:flex}} /* 키 안내는 키보드 쓰는 PC에서만 */
 #panel.pz #acts button{flex:1 1 40%;border-radius:6px;border:3px solid #8f7ad0;background:#3a2566;font-size:16px;white-space:nowrap}
 #panel.pz #acts .go{flex-basis:100%;background:var(--sun);border-color:#fff0b0;font-size:22px;animation:breathe 1.6s .4s ease-in-out infinite}
+#panel.over #acts>button,#panel.card #acts>button{border-radius:6px;border:3px solid #8f7ad0;background:#3a2566}#panel.over #acts>.go,#panel.card #acts>.go{background:var(--sun);border-color:#fff0b0} /* 죽은 화면과 성적표 버튼도 휴식 카드와 같은 모양 */
 #panel.pz #acts .ts{min-height:40px;padding:4px;font-size:13px;border-style:dashed;background:none;color:#cfc6e0;box-shadow:none}
-@media (orientation:landscape) and (max-height:560px){#panel.pz #acts{gap:7px}#panel.pz #card{padding:0 0 7px;gap:5px;margin:0}#card .ti{padding:3px 0;font-size:18px}#card .me .fc{width:36px;height:30px}#card .me .cf{width:24px;height:24px}#card .fn{font-size:16px}}
+@media (orientation:landscape) and (max-height:560px){#panel.pz #acts{gap:7px}#panel.pz #card{padding:0 0 7px;gap:5px;margin:0}#card .ti{padding:3px 0;font-size:18px}#card .me .fc{width:36px;height:30px}#card .fc.rd{top:2px}#card .me .fc.rd{width:34px;height:32px}#card .top .fc.rd{width:28px;height:26px}#card .me .cf{width:24px;height:24px}#card .fn{font-size:16px}}
 @media (orientation:landscape) and (max-height:560px){
  #pad{position:absolute;inset:auto 0 0 0;height:auto;background:none;border:0;box-shadow:none;padding:0 22px 14px;pointer-events:none}
  #lr,#jump{pointer-events:auto;opacity:.72}#lr{height:84px}#jump{width:96px;height:96px;padding-bottom:22px;font-size:13px}#jump.on{padding-bottom:15px}
@@ -1332,7 +1333,8 @@ const countUp=(el,to)=>{ // 점수가 0부터 올라간다(약 0.8초, 띠링 �
  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const t0=performance.now()+300,D=800;let k=0;el.textContent='0';
  const go=now=>{if(!el.isConnected)return;const q=min(1,max(0,(now-t0)/D)),v=q<1?floor(to*(1-(1-q)**3)/100)*100:to;el.textContent=num(v);
   if(q>0&&q<1&&++k%5===0)tone(700+q*700,0,.04,'square',.03);if(q<1)requestAnimationFrame(go);else{el.classList.add('up');tone(880,0,.09,'square',.06);tone(1320,ac?ac.currentTime+.08:0,.16,'triangle',.06)}};requestAnimationFrame(go)};
-const head=(el,w)=>{const im=art(w,'idle');if(!im){face(el,w);return}const s=im.width/24,x=el.getContext('2d');el.width=18*s;el.height=15*s;x.imageSmoothingEnabled=false;x.drawImage(im,3*s,0,18*s,15*s,0,0,18*s,15*s)}; // 대기 그림(24×24)의 머리 부분만
+const head=(el,w)=>{const im=art(w,'idle');if(!im){face(el,w);return}const s=im.width/24,x=el.getContext('2d'),bk=w==='bok',[X,Y,W,H]=bk?[4,2,17,16]:[3,0,18,15];el.classList.toggle('rd',bk);el.width=W*s;el.height=H*s;x.imageSmoothingEnabled=false;x.drawImage(im,X*s,Y*s,W*s,(bk?13:H)*s,0,0,W*s,(bk?13:H)*s);if(bk)CHIN.forEach((r,j)=>[...r].forEach((q,i)=>{if(CHC[q]){x.fillStyle=CHC[q];x.fillRect(i*s,(13+j)*s,s,s)}}))}; // 대기 그림(24×24)의 머리 부분만. 복실이는 얼굴이 곧 몸이라 일자로 잘려 보여서, 팔다리 없이 아래를 둥글게 마무리한다(사용자 의견, 2026-12-23)
+const CHIN=['..affbbbbbbbbffa.','...ahffffffffha..','....aaaaaaaaaa...'],CHC={a:'#261932',b:'#fc4896',f:'#c52576',h:'#952052'}; // 복실이 얼굴 아래 3줄
 const logBox=hot=>{const o=document.createElement('ol');o.id='log';logList().forEach((q,i)=>{const l=document.createElement('li');l.className=(i===hot?'hot ':'')+(i<3?'r'+(i+1):'');l.style.setProperty('--i',min(i,9));l.innerHTML=`<b>${i+1}</b>${i?'<canvas></canvas>':'<i class="hold"><canvas></canvas></i>'}<span>${esc(q.t)}<small>${q.h?`<i class="hd">특근 ${q.h}일차</i> ${q.b}층`+(q.e?' · 완주!':''):q.b+'층'+(q.e?' · 퇴근 성공!':'까지')}</small></span><em>${num(q.s)}</em>`;face(l.querySelector('canvas'),q.w==='bok'?'bok':'key');o.append(l)});$('acts').append(o)};
 const nameBox=()=>{ // 10위 안이면 한마디를 남긴다
  if(said||!logOk()){if(said)logBox(logList().findIndex(q=>q.r===said));return}
