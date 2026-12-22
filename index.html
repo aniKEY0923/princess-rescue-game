@@ -51,14 +51,13 @@ canvas{display:block;width:100%;height:100%}
 #who button[aria-pressed=true]{background:#5fe0d4;color:#1d1233;border-color:#fff6dc}
 #who canvas{width:48px;height:48px;image-rendering:pixelated;object-fit:contain;flex:none}
 #who:not([hidden])+#acts{margin-top:12px}#who[hidden]{display:none}
-#pad{display:none;height:clamp(150px,27vh,220px);padding:14px 18px 22px;justify-content:space-between;align-items:center;background:#2c1b4d;border-top:4px solid #150b28}
+#pad{display:none;height:clamp(150px,27vh,220px);padding:14px 18px 22px;justify-content:space-between;align-items:center;background:#2c1b4d;border-top:4px solid #150b28;box-shadow:inset 0 4px 0 #4a2f7a}
 #lr{position:relative;width:184px;height:104px;display:flex;gap:8px;touch-action:none}
-#lr i{flex:1;border-radius:24px;background:#4a2f7a;box-shadow:0 5px 0 #150b28;display:grid;place-items:center}
-#jump{width:116px;height:116px;border-radius:50%;background:var(--red);box-shadow:0 6px 0 #150b28;display:grid;place-items:center;font-size:22px;color:#fff;touch-action:none}
-#lr i.on,#jump.on{transform:translateY(4px);box-shadow:0 1px 0 #150b28;filter:brightness(1.2)}
-#lr svg{width:38px;fill:#fff6dc}
+#lr i{flex:1;background:var(--k0) 0 0/100% 100% no-repeat;image-rendering:pixelated}#bl{transform:scaleX(-1)}#lr i.on{background-image:var(--k1)} /* 도트 버튼은 padArt()가 그린다 */
+#jump{width:116px;height:116px;background:var(--j0) 0 0/100% 100% no-repeat;image-rendering:pixelated;display:flex;align-items:flex-end;justify-content:center;padding-bottom:28px;font-size:15px;line-height:1;color:#fff6dc;text-shadow:0 2px 0 #7a1a30;touch-action:none}
+#jump.on{background-image:var(--j1);padding-bottom:20px}
 @media (hover:none),(pointer:coarse){#pad{display:flex}}
-body.ttl #pad{display:none}
+body.menu #pad{display:none} /* 메뉴가 떠 있는 동안(첫 화면, 죽은 화면, 층 통과, 일시정지, 엔딩)은 조작 버튼을 숨긴다(사용자 의견, 2026-12-22) */
 @media (orientation:landscape) and (max-height:560px){body.ttl #panel #msg{white-space:normal}}
 #msg .nm{color:#ffc928;font-weight:normal} /* 첫 화면 이야기의 캐릭터 이름 강조(사용자 요청, 2026-12-22) */
 @media (orientation:landscape) and (max-height:320px){body.ttl #msg{display:none}}
@@ -98,9 +97,8 @@ body.ttl #pad{display:none}
 #panel.card #acts button:not(.go){animation:fadeUp .3s 1s both}
 @media (orientation:landscape) and (max-height:560px){#panel.mid #acts{margin-top:6px;gap:8px}#acts #card{padding:6px 10px;gap:3px;margin:0 auto}#card .sc{font-size:26px}#card .new{font-size:13px}#card .row{margin-top:0}#card .row span{padding:2px;font-size:15px}#card .rec{min-height:0;font-size:13px}#card .top canvas{width:31px;height:26px}#card .tot{font-size:12px}#acts button{min-height:44px;padding:4px 16px}}
 @media (orientation:landscape) and (max-height:560px){
- #pad{position:absolute;inset:auto 0 0 0;height:auto;background:none;border:0;padding:0 22px 14px;pointer-events:none}
- #lr,#jump{pointer-events:auto;opacity:.62}#lr{height:84px}#jump{width:96px;height:96px}
- body.menu #pad{display:none}
+ #pad{position:absolute;inset:auto 0 0 0;height:auto;background:none;border:0;box-shadow:none;padding:0 22px 14px;pointer-events:none}
+ #lr,#jump{pointer-events:auto;opacity:.72}#lr{height:84px}#jump{width:96px;height:96px;padding-bottom:22px;font-size:13px}#jump.on{padding-bottom:15px}
  #panel{padding-top:12px}#panel h1{font-size:30px}#panel h1 br{display:none}#panel p{margin-top:4px;font-size:15px;max-width:none}
  #panel:not(.mid) #acts{max-width:760px;flex-wrap:nowrap}#panel:not(.mid) .go{flex:1.4 1 0}
  #who{max-width:420px}#who button{min-height:44px;padding:2px 10px}#who canvas{width:32px;height:32px}#who:not([hidden])+#acts{margin-top:8px}
@@ -116,7 +114,7 @@ body.ttl #pad{display:none}
  </div>
 </main>
 <div id="pad">
- <div id="lr"><i id="bl"><svg viewBox="0 0 24 24"><path d="M16 4v16L5 12z"/></svg></i><i id="br"><svg viewBox="0 0 24 24"><path d="M8 4v16l11-8z"/></svg></i></div>
+ <div id="lr"><i id="bl"></i><i id="br"></i></div>
  <div id="jump">점프</div>
 </div>
 <style>
@@ -240,14 +238,19 @@ const songs=[ // [코드 진행(반음), 멜로디(반음, null=쉼)]
  [[-3,-3,5,4],[9,9,null,12,9,null,16,15, 9,9,null,12,18,null,16,null, 17,17,null,21,17,null,14,null, 16,null,20,null,23,null,20,null]],
  [[0,4,5,7],[7,null,12,null,16,null,14,12, 11,null,16,null,19,null,16,null, 17,null,16,14,12,null,9,null, 11,null,14,null,19,null,null,null]],
  [[0,5,7,0],[12,12,16,19,24,null,19,16, 17,17,21,24,29,null,24,21, 19,19,23,26,31,null,26,23, 24,19,16,19,24,null,24,null]], // 다섯 번째는 점심시간(피버)
- [[-3,5,-5,0],[12,null,9,null,16,null,14,12, 9,null,12,null,17,null,16,null, 14,null,11,null,19,null,17,14, 16,null,12,7,null,null,11,null]]];
+ [[-3,5,-5,0],[12,null,9,null,16,null,14,12, 9,null,12,null,17,null,16,null, 14,null,11,null,19,null,17,14, 16,null,12,7,null,null,11,null]],
+ [[-3,5,0,-5],[9,null,12,16,null,14,12,null, 9,null,12,17,null,16,14,12, 16,null,12,7,null,12,16,null, 14,null,11,14,19,null,null,null]], // 일곱 번째와 여덟 번째는 첫 화면 곡(번갈아 이어진다, 사용자 아이디어 2026-12-22)
+ [[5,7,4,-3],[21,null,17,null,21,null,24,null, 23,null,19,null,23,null,26,null, 23,null,19,16,null,19,23,null, 21,null,null,16,21,null,null,null]],
+ [[-3,-3,-2,-4],[9,null,null,null,15,null,14,null, 9,null,null,null,8,null,null,null, 10,null,null,null,16,null,15,null, 8,null,11,null,14,null,17,null]], // 아홉 번째와 열 번째는 보스전(사용자 요청 2026-12-22: 좀 무섭게). 반음과 셋온음으로 불안하게
+ [[-3,-3,-2,-4],[21,null,20,null,21,null,15,null, 16,null,15,null,16,null,9,null, 22,null,21,null,22,null,16,null, 20,17,14,11,20,17,14,11]]];let song=-1;const BB=[0,0,12,0,1,0,12,6];
 function music(){
- if(!ac||ac.state!=='running'||mode!=='play')return;
- const fv=p?.fv>0,bpm=fv?176:[132,104,150,124,140][stage],d=30/bpm,[ch,me]=songs[fv?4:stage===4?5:stage];
+ const ti=mode==='title';if(!ac||ac.state!=='running'||mode!=='play'&&!ti)return;const bo=!ti&&boss;if(bo&&bo.st==='die')return; // 보스가 쓰러지는 동안은 음악이 멎는다
+ const fv=!ti&&p?.fv>0,bpm=ti?118:bo?(bo.hp<2?172:bs().ph?156:144):fv?176:[132,104,150,124,140][stage],d=30/bpm,sg=ti?6:bo?8:fv?4:stage===4?5:stage;if(sg!==song){song=sg;noteI=0} // 곡이 바뀌면 처음부터
  if(nextNote<ac.currentTime)nextNote=ac.currentTime+.05;
  while(nextNote<ac.currentTime+.18){
-  const i=noteI%32,b=ch[floor(i/8)],hz=n=>261.6*2**(n/12);
-  if(i%2===0)tone(hz(b-12+(i%4?7:0)),nextNote,d*1.5,'triangle',.15);
+  const[ch,me]=songs[(ti||bo)&&noteI%64>31?sg+1:sg],i=noteI%32,b=ch[floor(i/8)],hz=n=>261.6*2**(n/12);
+  if(bo){tone(hz(b-12+BB[i%8]),nextNote,d*.9,'sawtooth',.05);if(i%4===0)tone(150,nextNote,.12,'triangle',.3,45);if(i%8===4)tone(2400,nextNote,.05,'square',.014,900)} // 쉬지 않고 두드리는 낮은 베이스와 북
+  else if(i%2===0)tone(hz(b-12+(i%4?7:0)),nextNote,d*1.5,'triangle',.15);
   if(me[i]!=null&&(noteI%64<56||i%2===0))tone(hz(me[i]),nextNote,d*1.4,'square',.03);
   if(i%4===2)tone(6000,nextNote,.03,'square',.012);
   nextNote+=d;noteI++;
@@ -1094,7 +1097,7 @@ function scene(){
  for(const s of L.sign){const y=(11-s.u)*T;c.font='15px Galmuri11,sans-serif';const w=c.measureText(s.t).width+20;if(s.x+w<cam||s.x>cam+vw)continue;const by=y-176;rr(s.x,by,w,30,9,'#fff6dc');po('#fff6dc',s.x+16,by+28,s.x+28,by+28,s.x+18,by+38);label(s.t,s.x+10,by+20,15,s.w?'#c8202f':'#3b1d3a','left')}
  if(L.arena)slides();
  for(const q of L.cp){if(q.on){c.globalAlpha=.3;ci(q.x,q.y-50,34+sin(t*.1)*2,'#8fe6ff');c.globalAlpha=1}rr(q.x-13,q.y-42,26,42,3,q.on?'#eef6ff':'#a9a4c2');rr(q.x-9,q.y-34,18,12,1,'#3a3548');rr(q.x-6,q.y-31,4,5,0,'#3a9fd0');rr(q.x+2,q.y-31,4,5,0,'#e8483f');rr(q.x-11,q.y-70,22,28,6,q.on?'#4fc3ee':'#6a6484');rr(q.x-8,q.y-66,5,18,2,q.on?'#d4f4ff':'#8f8aa8')}
- if(L.gate){const{x,y,lock}=L.gate,o=lock?0:clearT>70?max(0,24-(clearT-70)*1.6):L.gate.o||0;if(o>0)gateLight(x+34,y,o,L.gate.fl||0);rr(x-8,y-104,84,104,3,'#8a93a8');rr(x,y-84,68,84,0,'#fff0b8');rr(x,y-84,33-o,84,0,'#c9ced9');rr(x+35+o,y-84,33-o,84,0,'#b5bccb');rr(x+4,y-80,4,76,0,'#e6eaf2');if(o>0)gateRays(x+34,y,o,L.gate.fl||0);rr(x+16,y-100,36,12,2,'#1d1a28');if(!(clearT>=C0&&clearT<CE&&clearT%12<6))po(lock?'#e8483f':'#7df0a0',x+34,y-98,x+41,y-90,x+27,y-90);
+ if(L.gate){const{x,y,lock}=L.gate,o=lock?0:clearT>70?max(0,24-(clearT-70)*1.6):L.gate.o||0;if(o>0)gateLight(x+34,y,o,L.gate.fl||0);rr(x-8,y-104,84,104,3,'#8a93a8');rr(x,y-84,68,84,0,'#fff0b8');rr(x,y-84,33-o,84,0,'#c9ced9');rr(x+35+o,y-84,33-o,84,0,'#b5bccb');rr(x+4,y-80,4,76,0,'#e6eaf2');rr(x+16,y-100,36,12,2,'#1d1a28');if(!(clearT>=C0&&clearT<CE&&clearT%12<6))po(lock?'#e8483f':'#7df0a0',x+34,y-98,x+41,y-90,x+27,y-90);if(o>0)gateRays(x+34,y,o,L.gate.fl||0); // 상행 표시등은 빛줄기 뒤(사용자 의견, 2026-12-22)
   {const m=x+34,on=clearT>=C0,i=floor((clearT-C0)/CP),done=clearT>=CE;rr(m-58,y-164,116,56,4,'#5d6680');rr(m-56,y-164,112,52,4,'#c9ced9');rr(m-51,y-159,102,42,2,'#14101e'); // 층 표시판: 다 타면 점수가 올라간다
    if(!on)label(FL[fl].n+'층',m,y-129,24,lock?'#8f3a2a':'#ffb02e','center');
    else{label(done?(newSc?'최고 점수!':'점수'):PTS()[i][0],m,y-147,10,done&&newSc?'#7df0a0':'#c98a3f','center');label(String(rolled()).padStart(5,'0'),m,y-121,21,done&&clearT%16<8?'#fff6dc':'#ffb02e','center')}}}
@@ -1177,7 +1180,7 @@ function slides(){const[a,b]=L.arena,m=(a+b)/2,x=m-140,y=118,w=280,h=148,B=boss,
  if(al){lt(sr?'지나갈게~':'긴급 업무!',m,y+84,44,'#fff6dc');lt(sr?'뛰어넘으세요':S.pile&&piles.some(q=>q.st===1)?'서류탑으로 유인해요!':S.org&&orgs.some(q=>q.st===1)?'없앤 자리로 유인!':'피하세요',m,y+118,22,'#ffd0c8')}
  else if(st==='stun'){lt(sr?'휴식 시간':'질문 시간',m,y+62,44,'#fff6dc');lt('지금 머리를 밟아요!',m,y+94,22,'#d8fff4');const q=sin(t*.2)*3;po('#ffe14a',m-14,y+108+q,m+14,y+108+q,m,y+128+q)}
  else if(st==='hit'||st==='die'){lt(st==='die'?'발표 끝!':'실적 하락!',m,y+40,33,'#ff9aa5');ln('#ff5a6f',6,x+36,y+60,x+96,y+74,x+130,y+68,x+190,y+116,x+240,y+128);po('#ff5a6f',x+230,y+134,x+252,y+132,x+244,y+114)}
- else if(!B&&beat){lt('오늘은 퇴근!',m,y+84,44,'#2f9d8a')}
+ else if(!B&&beat){const r=FL.length-1-fl;if(r){lt('회의 끝!',m,y+68,44,'#2f9d8a');lt(`퇴근까지 ${r}층`,m,y+112,33,'#3b1d3a')}else lt('오늘은 퇴근!',m,y+84,44,'#2f9d8a')} // 퇴근은 마지막 층에서만(사용자 의견, 2026-12-22)
  else{rr(x,y,w,26,0,['#3f9c96','#4a5fc8','#c8303c','#2c4a94','#1f6a76'][stage]);lt(S.ttl,x+12,y+20,22,'#ffffff','left');lt(String(1+floor(t/240)%9),x+w-14,y+20,22,'#ffffff');
   if(!B){lt(tx(S.nm),m,y+84,33,'#3b1d3a');lt(sr?'담당 사수':'발표자',m,y+52,22,'#8f8aa8');lt(sr?'부탁은 밟아서 반송!':'잘 듣고 피하세요',m,y+118,22,'#8f8aa8')}
   else if(sr){if(tasks.some(q=>q.st===1)&&t%90<60){lt('부탁을 밟아서',m,y+74,33,'#3b1d3a');lt('돌려주세요!',m,y+114,33,'#e8303f')}
@@ -1322,6 +1325,16 @@ const mute=()=>{audio();save.mute=!save.mute;if(master)master.gain.value=save.mu
 addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 
 /* ========== 입력 ========== */
+{ // 폰 버튼을 도트로 그린다(사용자 의견, 2026-12-22: 점프 버튼이 임시 같다). 점 하나 = 2px. 눌린 그림은 윗면이 내려간다
+ const D=5,put=(id,w,h,o,dist,ic,C)=>{const e=document.createElement('canvas'),x=e.getContext('2d');e.width=w;e.height=h;
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const X=i+.5,Y=j+.5,f=dist(X,Y-o);let sw=99;for(let k=o;k<=D;k++)sw=min(sw,dist(X,Y-k));
+   const u=Y-o,k=f<0?(ic(X,u)?'#fff6dc':ic(X,u-2)?C[4]:f>-2?(u<h*.42?C[0]:C[1]):f<-3&&f>-6&&X<w*.42&&u<h*.36&&abs(X-u)<9?'#fff6dc':dist(X,u+4)>-3?C[2]:C[1]):sw<0?C[3]:sw<2?'#150b28':'';if(k){x.fillStyle=k;x.fillRect(i,j,1,1)}}
+  document.documentElement.style.setProperty('--'+id,`url(${e.toDataURL()})`)};
+ const cir=(x,y)=>Math.hypot(x-29,y-27)-25,key=(x,y)=>{const a=abs(x-22)-12,b=abs(y-24)-14;return Math.hypot(max(a,0),max(b,0))+min(max(a,b),0)-8},
+  up=(x,y)=>y>9&&y<19&&abs(x-29)<ceil(y-9)+1||y>=19&&y<27&&abs(x-29)<4,rt=(x,y)=>x>16&&x<30&&abs(y-24)<ceil((30-x)*.75),
+  R=['#ff9a7a','#e8483f','#c8303c','#8c1f38','#a8243a'],V=['#a583e0','#6a48a8','#553690','#35205c','#432a78'];
+ for(const n of[0,1]){put('j'+n,58,60,n*4,cir,up,R);put('k'+n,44,54,n*4,key,rt,V)}
+}
 const press=v=>{if(v&&!key.j)jBuf=8;key.j=v?1:0;$('jump').classList.toggle('on',!!v)};
 const dir=(l,r)=>{key.l=l;key.r=r;$('bl').classList.toggle('on',!!l);$('br').classList.toggle('on',!!r)};
 const lr=$('lr'),jb=$('jump');let lrId=null,jId=null;
@@ -1331,6 +1344,7 @@ lr.addEventListener('pointermove',e=>{if(e.pointerId===lrId)lrAt(e)});
 jb.addEventListener('pointerdown',e=>{e.preventDefault();audio();jId=e.pointerId;try{jb.setPointerCapture(jId)}catch(_){}press(1)});
 for(const k of['pointerup','pointercancel','lostpointercapture']){lr.addEventListener(k,e=>{if(e.pointerId===lrId){lrId=null;dir(0,0)}});jb.addEventListener(k,e=>{if(e.pointerId===jId){jId=null;press(0)}})}
 for(const k of['touchstart','touchmove'])$('pad').addEventListener(k,e=>e.preventDefault(),{passive:false});
+for(const k of['pointerup','touchend','click','keydown'])addEventListener(k,audio,true); // 브라우저는 첫 터치 전에는 소리를 막는다. 첫 화면 아무 데나 누르면 음악이 시작된다
 addEventListener('contextmenu',e=>e.preventDefault());
 const KL=['ArrowLeft','KeyA'],KR=['ArrowRight','KeyD'],KJ=['Space','ArrowUp','KeyW','KeyZ'];
 addEventListener('keydown',e=>{if(!$('art').hidden||e.target.matches?.('input,textarea'))return;if(mode==='play'&&[...KL,...KR,...KJ].includes(e.code))e.preventDefault();if(e.repeat)return;if(KL.includes(e.code))key.l=1;if(KR.includes(e.code))key.r=1;if(mode==='play'&&KJ.includes(e.code)){audio();press(1)}if(e.code==='KeyP'||e.code==='Escape')mode==='pause'?play(fl,1):pause();if(e.code==='KeyM')mute();
@@ -1344,7 +1358,7 @@ let last=0,acc=0;
 const tick=()=>{if(mode==='play'){step();if(mode==='play')princessStep()}else{t++;if(mode==='title')demoStep()}};
 function loop(now){requestAnimationFrame(loop);if(window.__hold)return;acc+=min(90,now-last);last=now;while(acc>=16.6){acc-=16.667;tick()}music();draw()}
 const ro=new ResizeObserver(()=>{size();draw()});
-size();ro.observe($('view'));
+size();ro.observe($('view'));audio(); // 소리 자동 재생을 허용한 브라우저에서는 바로 시작
 const start=d=>{if(d&&d.stage!=null&&d.on){load(d.stage);coins=d.coins|0;cpI=d.cp;got=d.got||{};load(fl,1);mode='pause'}show();requestAnimationFrame(n=>{last=n;loop(n)});
  const fresh=()=>{if(mode==='title'&&$('art').hidden)show()}; // 그림이 늦게 도착하면 첫 화면의 캐릭터 고르기 칸을 다시 그린다
  Promise.all(ART_FILES.map(id=>new Promise(ok=>{const im=new Image();im.onload=()=>{ART[id]=im;ok()};im.onerror=ok;im.src=artSrc(id)}))).then(fresh);
