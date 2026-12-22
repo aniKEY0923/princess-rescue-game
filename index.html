@@ -29,9 +29,10 @@ canvas{display:block;width:100%;height:100%}
 #panel.mid{justify-content:center;background:#1d1233a8;padding-top:20px}
 #panel.end{padding-top:60px;background:linear-gradient(#1d1233e0,#1d1233b0 32%,#1d123300 48%)}
 #panel h1{margin:0;font-weight:400;font-size:clamp(34px,10vw,56px);line-height:1.05;color:#fff;text-shadow:0 4px 0 #1d1233}
-#ttl img{display:block;width:min(78vw,340px,32vh);height:auto}
-@media (orientation:portrait) and (max-width:560px){#panel.lg{padding-top:12px}#panel.lg #msg{margin-top:4px;font-size:15px}} /* 폰: 로고를 양쪽 버튼 사이로 올려 캐릭터를 가리지 않게 */
-@media (orientation:landscape) and (max-height:560px){#ttl img{width:min(40vw,38vh)}#panel.lg #msg{display:none}#acts .hc{flex:1.3 1 0}}
+#ttl img{display:block;width:min(78vw,340px,31vh);height:auto}
+#panel.lg{padding-top:var(--lt,12px)} /* 로고 높이는 logoY()가 정한다 */
+@media (orientation:portrait) and (max-width:560px){#panel.lg #msg{margin-top:4px;font-size:15px}}
+@media (orientation:landscape) and (max-height:560px){#ttl img{width:min(40vw,35vh)}#panel.lg #msg{display:none}#acts .hc{flex:1.3 1 0}}
 @media (orientation:portrait) and (max-height:620px){#panel.lg #msg{display:none}}
 #panel p{margin:10px 0 0;max-width:24em;text-shadow:0 2px 0 #1d1233}
 #acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;width:100%;max-width:460px}
@@ -1213,9 +1214,11 @@ function perkSay(x,y){const s=SAY[who()];c.font='15px Galmuri11,sans-serif';cons
  po('#1d1233',x-7,y-5,x+7,y-5,x,y+6);rr(X-w/2-2,y-30,w+4,27,8,'#1d1233');rr(X-w/2,y-28,w,23,6,'#fff6dc');po('#fff6dc',x-4,y-6,x+4,y-6,x,y+2);label(s,X,y-11,15,'#3b1d3a','center')}
 let abR=0;
 const deskX=()=>vw/2+min(vw*.17,110); // 첫 화면 야근 책상 자리. 주인공은 왼쪽에서 마주 본다(보스는 스포일러라 안 보인다. 사용자 결정 2026-12-20)
+let lgY=0;function logoY(b){const P=$('panel');if(!P.classList.contains('lg'))return;const m=$('msg'),h=$('ttl').offsetHeight+(m.offsetHeight?m.offsetHeight+m.offsetTop-$('ttl').offsetTop-$('ttl').offsetHeight:0),y=max(8,floor((b-h)*.55));if(abs(y-lgY)>1){lgY=y;P.style.setProperty('--lt',y+'px')}} // 로고와 이야기 글을 화면 위 끝과 말풍선(b) 사이 가운데쯤에 둔다
 function poster(){
  if(one('bg_title')){cover(one('bg_title'));return}
  const cx=vw/2,vr=$('view').getBoundingClientRect(),ab=(($('who').hidden?$('acts'):$('who')).getBoundingClientRect().top-vr.top)/vr.height;if(!pickF||!abR)abR=ab;const gy=min(vh*.78,abR*vh-30);
+ logoY((gy-(dot()?104:134))/vh*vr.height);
  sunny=0;const oh=vh;vh=gy+98;back(0,1);vh=oh; // 가구 밑단(vh-96)을 첫 화면 바닥(gy+2)에 맞춘다
  const z=clamp(vh/480,.9,1.35),dx=deskX();p=p||{x:0};
  const hx=cx-min(vw*.26,150);{const S=STG[1];rr(0,gy+2,vw,vh,0,S.dirt);rr(0,gy+2,vw,9,0,S.top);rr(0,gy+11,vw,3,0,S.edge)}
@@ -1286,7 +1289,7 @@ function show(){
  if(m==='title'&&pickF){$('who').hidden=true;set('몇 층으로 갈까요?','');const V=sv(); // 엘리베이터 단추처럼 층 고르기
   for(let n=1;n<=TOP;n++){const i=FL.findIndex(q=>q.n===n),q=V.best[n],ok=i>=0&&(DEV||n<=reach()||!!q||!!V.best[n-1]);const b=btn(`<canvas width="104" height="44"></canvas>${n}층<small>${!ok?'잠김<br>-':esc(FL[i].nm||tx('s'+FL[i].th))+'<br>'+(q?q.s?num(q.s)+'점':mmss(q.f):'-')}</small>`,()=>play(i),'st fb');b.disabled=!ok;b.setAttribute('aria-label',fname(i)+(ok?`, ${tx('item')} ${V.suns[n]||0}/3`:', 잠김'));floorPic(b.firstChild,i,ok,!!q,V.suns[n]||0)}
   btn('뒤로',()=>{pickF=0;show()},'ed');return}
- if(m==='title'){set(tx('title'),tx('intro'));if(!cfg.t.title)P.classList.add('lg'),$('ttl').innerHTML='<img src="art/logo.png" width="720" height="481" alt="굿앤그컴퍼니 대탈출!">'; /* 로고(Codex). 제목 문구를 직접 바꿨으면 글자로 */{const n=esc(WHO[mate()]);$('msg').innerHTML=esc(tx('intro')).split(n).join(`<span class="nm">${n}</span>`)}whoRow();const o=max(0,FL.findIndex(q=>q.n===sv().open));btn(`${o?'이어서 하기':'모험 시작'}<small>${esc(jo(WHO[mate()],'을','를'))} 구하러 가자!${o?' ('+FL[o].n+'층부터)':''}</small>`,()=>play(o,0,0),'go');const k3=o&&save.hard?' h3':'';/* 특근 버튼이 있으면 작은 버튼 셋을 한 줄로 */if(save.hard)btn(`특근하기<small>${save.hard.h}일차 ${save.hard.n}층 · 남은 목숨 ${save.hard.lv}개 · ${num(save.hard.s)}점부터</small>`,hardGo,'ed hc');if(o)btn('처음부터',()=>{const V=sv();V.top=reach();V.open=1;store();play(0)},'ed hf'+k3);btn('층 고르기',()=>{pickF=1;show()},'ed hf'+k3);btn('기록부',()=>{pickF=2;netT=0;show();netSync()},'ed hf'+k3)}
+ if(m==='title'){set(tx('title'),tx('intro'));if(!cfg.t.title)P.classList.add('lg'),$('ttl').innerHTML='<img src="art/logo2.webp" width="720" height="544" alt="탈출! 굿앤그컴퍼니">'; /* 로고(Codex). 제목 문구를 직접 바꿨으면 글자로 */{const n=esc(WHO[mate()]);$('msg').innerHTML=esc(tx('intro')).split(n).join(`<span class="nm">${n}</span>`)}whoRow();const o=max(0,FL.findIndex(q=>q.n===sv().open));btn(`${o?'이어서 하기':'모험 시작'}<small>${esc(jo(WHO[mate()],'을','를'))} 구하러 가자!${o?' ('+FL[o].n+'층부터)':''}</small>`,()=>play(o,0,0),'go');const k3=o&&save.hard?' h3':'';/* 특근 버튼이 있으면 작은 버튼 셋을 한 줄로 */if(save.hard)btn(`특근하기<small>${save.hard.h}일차 ${save.hard.n}층 · 남은 목숨 ${save.hard.lv}개 · ${num(save.hard.s)}점부터</small>`,hardGo,'ed hc');if(o)btn('처음부터',()=>{const V=sv();V.top=reach();V.open=1;store();play(0)},'ed hf'+k3);btn('층 고르기',()=>{pickF=1;show()},'ed hf'+k3);btn('기록부',()=>{pickF=2;netT=0;show();netSync()},'ed hf'+k3)}
  if(m==='pause'){set('잠깐 쉬는 중',(run.h?`특근 ${run.h}일차 · 남은 목숨 ${run.lv}개\n`:'')+'키보드는 ← → 이동, 스페이스 점프');btn('계속하기',()=>play(fl,1),'go');if(!run.h)btn('이 층 처음부터',()=>play(fl,0,1));if(DEV){btn(L.arena?'테스트: 보스 앞으로':'테스트: 끝 앞으로',()=>{cpI=L.cp.length-1;hearts=3;load(fl,1);dbg=1;run.dbg=1;play(fl,1)});if(fl<FL.length-1)btn('테스트: '+FL[fl+1].n+'층으로',()=>{run.dbg=1;play(fl+1,0,1)})} /* ?preview 전용 점검 도구 */btn('처음 화면',home)}
  if(m==='over'){P.classList.add('over');if(run.h){const z=run.lv<=0;set(z?'특근 끝! 이제 진짜 퇴근해요':tOut?'시간 초과! 목숨 하나를 잃었어요':'앗, 목숨 하나를 잃었어요',`특근 ${run.h}일차 ${FL[fl].n}층 · 이번 판 점수 ${num(total())}점\n남은 목숨 ${run.lv}개`);nameBox();if(!z)btn('다시 도전<small>'+(cpI>=0?'마지막 정수기에서':'이 층 처음부터')+', 점수는 그대로</small>',retry,'go');btn('처음으로 돌아가기'+(z?'':'<small>특근은 이 층 처음부터 이어서 할 수 있어요</small>'),home,'back');return}set(tOut?'시간 초과! 오늘도 야근이에요':'앗, 오늘도 야근이에요',`${run.from<fl?FL[run.from].n+'층~':''}${FL[fl].n}층 · 이번 판 점수 ${num(total())}점`);nameBox();btn('다시 도전<small>'+(cpI>=0?'마지막 정수기에서':'이 층 처음부터')+', 점수는 그대로</small>',retry,'go');btn('처음으로 돌아가기<small>캐릭터·층 다시 고르기</small>',home,'back')}
  if(m==='clear'){set(fname(fl)+' 통과!','');card(n);btn('다음: '+esc(fname(fl+1)),()=>{run={...run,s:run.s+score(),dbg:run.dbg||dbg};play(fl+1,0,1)},'go');if(!run.h)btn('다시 하기',()=>play(fl,0,1));btn('처음 화면',home)}
