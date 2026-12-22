@@ -434,14 +434,14 @@ let mode='title',stage=0,L,t=0,p,cam=0,camY=0,parts=[],items=[],bolts=[],waves=[
 let gauge=0,dbg=0,newRec=0,newSc=0,cpF=0,tOut=0,GN=20; // cpF: 마지막 정수기에 닿은 시각(프레임), tOut: 시간 초과로 끝남 // 하트 GN개를 모으면 체력 1칸(gauge), 테스트 이동을 쓴 판은 기록 안 함(dbg)
 const spAt=q=>q.x+sin((t+q.ph)*.014)*q.ax,spOn=q=>!q.b||(t+q.ph)%190<130,lit=x=>L.spot.some(q=>spOn(q)&&abs(spAt(q)-x*T-16)<q.w/2), // 컨퍼런스홀 무대 조명
  GU=480,gu=()=>{const u=t%GU;return L.gust&&u>=280?(floor(t/GU)%2?-1:1)*min(1,(u-280)/40,(GU-u)/20):0}; // 옆바람: 8초 주기로 좌우가 바뀐다. 230부터 예고
-const XS=[170,32,50],XQ=()=>hd()?HD.xs:XS; // 가위: 알아채는 거리, 예고 프레임, 헛친 뒤 쉬는 프레임
+const XS=[70,52,58],XQ=()=>hd()?HD.xs:XS; // 구덩이 가위: 올라가는(내려가는) 프레임, 위에서 멈추는 프레임, 숨어 있는 프레임
 const rdir=()=>floor(t/200)%2?1:-1,FV=480,mbit=x=>1<<floor(x/12); // 러닝머신 방향, 점심시간 길이, 종 번호(종은 12칸 안에 둘을 두지 않는다. 친 종은 p.mb에 남고, 다시 시작하면 돌아온다)
 const key={l:0,r:0,j:0};let jBuf=0;
 const at=(x,y)=>x<0||x>=L.W?'#':y<0?(stage===1?'#':'.'):y>=H?'.':L.m[y][x],solid=k=>k==='#'||k==='c'||k==='?'||k==='H'||k==='u'||k==='>'||k==='<'||k==='w'||k==='T'||k==='r',
  plat=(k,x)=>k==='P'&&lit(x)||k==='='||k==='~'||k==='A'&&!p.sw||k==='B'&&p.sw||k==='F'&&p.fv>0; // F는 점심시간에만. 위로만 막히는 발판. A, B는 점프할 때마다 번갈아 나타난다(p.sw)
 /* 특근 모드(사용자 아이디어, 2026-12-22: 최고 점수가 정해져 있으니 엔딩 뒤에도 기록 경쟁을 이어 가게). 엔딩을 보면 본편 점수를 들고 1층부터 다시 오른다.
  맵은 그대로, 난이도(HD)만 바뀐다. 점수 1.5배, 목숨은 특근 전체에서 3개. run.h 며칠째(0이면 본편), run.lv 남은 목숨. 진행은 save.hard에 본편과 따로 저장 */
-const HD={sp:1.35,lim:.75,gn:30,xs:[170,24,36],frog:58,warn:.88,gap:.86,stun:.85,wave:1.15,mul:1.5,lv:3},hd=()=>run.h>0&&mode!=='title',mul=()=>run.h?HD.mul:1,
+const HD={sp:1.35,lim:.75,gn:30,xs:[54,52,40],frog:58,warn:.88,gap:.86,stun:.85,wave:1.15,mul:1.5,lv:3},hd=()=>run.h>0&&mode!=='title',mul=()=>run.h?HD.mul:1,
  hardSave=(n,s)=>{save.hard={s,from:run.from,id:run.id,dbg:run.dbg||dbg,h:run.h||1,lv:run.h?run.lv:HD.lv,n};store()},
  hardGo=()=>{const q=save.hard;run={...q};said=0;play(FL.findIndex(f=>f.n===q.n),0,1)};
 function load(n,keep){
@@ -600,15 +600,12 @@ function step(){
    if(e.k==='x'){e.s=0;e.y=H*T+6;continue}if(e.vx>3||e.vx<-3)e.vx=sign(e.vx);e.s++;if(e.k!=='b'){const dx=e.x-p.x,d=abs(dx)<240?sign(dx)||1:e.vx<0?-1:1,nx=floor((d>0?e.x+e.w+4:e.x-4)/T),ny=floor((e.y+e.h+6)/T);if(e.g){e.vx=d*2.5;if(!solid(at(nx,ny))||at(nx,ny-1)==='^'||solid(at(nx,ny-1))||d>0&&e.x>=lim)e.vx=-d*.01;if(e.s%34===0)e.vy=-4.2}e.vy=min(e.vy+.42,8);const z=move(e);e.g=z.down?1:0;if(z.down)e.vy=0;if(e.x>lim)e.x=lim}
    if(hit(p,e)){e.dead=1;e.vy=-5;sfx.candy();coins+=5;fill(5);p.fv=min(FV,p.fv+90);puff(e.x+12,e.y+8,12,'#ffc928',4,4);pop(e.x+12,e.y-8,'한 입만! +5')}continue}
   e.s++;
-  if(e.k==='x'){ // 가위: 주인공이 다가오면 구덩이 가운데에서 날을 내밀고 떨다가(예고) 제자리에서 튀어 오른다. 좌우로는 안 움직인다(사용자 의견, 2026-12-22). 한 번 뛰면 잠깐 쉰다
-   if(e.pp){const Y=L.tb[e.pp-1].y,u=(t+e.ph)%e.per,k=u<30?.33+sin(u*1.3)*.05:u<38?.35+.65*(u-30)/8:u<82?1:u<92?1-(u-82)/10:0;e.vx=0;e.y=Y+8-31*k;e.on=k>.4;if(u===0&&abs(e.x-p.x)<260)seq([1500,1900],.07,'square',.04);if(!e.on)continue} // 관 입구 가위: 일정한 박자로 드나든다. 나와 있을 때만 다친다
+  if(e.k==='x'){ // 가위: 파이프 속 괴물 꽃처럼 일정한 속도로 올라왔다 멈췄다 내려간다. 주인공을 노리지 않고 박자만 지킨다(갑자기 확 올라온다는 사용자 의견, 2026-12-23. 제자리 위아래는 2026-12-22)
+    if(e.pp){const Y=L.tb[e.pp-1].y,u=(t+e.ph)%e.per,k=u<34?u/34:u<58?1:u<92?1-(u-58)/34:0;e.vx=0;e.y=Y+8-31*k;e.on=k>.4;if(u===0&&abs(e.x-p.x)<260)seq([1500,1900],.07,'square',.04);if(!e.on)continue} // 관 입구 가위: 일정한 박자, 일정한 속도로 드나든다. 나와 있을 때만 다친다
    else{
-   if(!e.hh){const top=X=>{for(let Y=3;Y<H;Y++)if(solid(at(X,Y)))return Y;return 99};let a=floor(e.bx/T),b=a;while(a>0&&top(a)>13)a--;while(b<L.W-1&&top(b)>13)b++;e.hh=H*T-28-(top(a)*T-124);e.m=0;e.s=0;e.x=(a+b+1)*T/2-12} // 점프 높이(약 3칸)까지 닿는다. 자리는 구덩이 가운데
-   const G=H*T;e.vx=0;
-   if(!e.m){e.y=e.s<0?G+6:G-10+sin(t*.08)*3;if(e.s>=0&&abs(p.x-3-e.x)<XQ()[0]){e.m=1;e.s=0;seq([1500,1900],.07,'square',.06)}}
-   else if(e.m===1){e.y=G-28*min(1,e.s/8)+sin(e.s*1.3)*(e.s>10?4:1);if(e.s>=XQ()[1]){e.m=2;e.s=0;sfx.box()}}
-   else{const u=e.s;e.y=G-28-e.hh*(u<14?1-(1-u/14)**2:u<24?1:1-((u-24)/20)**2);if(u>=44){e.m=0;e.s=-XQ()[2]}}}}
-  else if(e.k==='n'){const dx=p.x-e.x;e.vx=clamp(dx*.03,-1.5,1.5);if(e.q>0){e.vx=0;if(--e.q===0){shots.push({x:e.x+12,y:e.y+26,vx:0,vy:1,g:.13,box:1,n:0});sfx.box();e.s=0}}else if(e.s>(hd()?55:75)&&abs(dx)<26)e.q=hd()?22:26;e.x=clamp(e.x+e.vx,e.bx-200,e.bx+200);e.y=e.by+sin(t*.07)*5} // 보안 드론: 머리 위를 따라다니다 깜빡인 뒤 상자를 떨어뜨린다
+   if(!e.hh){const top=X=>{for(let Y=3;Y<H;Y++)if(solid(at(X,Y)))return Y;return 99};let a=floor(e.bx/T),b=a;while(a>0&&top(a)>13)a--;while(b<L.W-1&&top(b)>13)b++;e.hh=H*T-28-(top(a)*T-124);e.x=(a+b+1)*T/2-12} // 점프 높이(약 3칸)까지 닿는다. 자리는 구덩이 가운데
+    const[U,W,Z]=XQ(),u=(t+e.bx)%(U*2+W+Z),k=u<U?u/U:u<U+W?1:u<U*2+W?1-(u-U-W)/U:0;e.vx=0;e.y=H*T+6-(34+e.hh)*k;if(floor(u)===0&&abs(e.x-p.x)<260)seq([1500,1900],.07,'square',.04)}}
+   else if(e.k==='n'){const dx=p.x-e.x;e.vx=clamp(dx*.03,-1.5,1.5);if(e.q>0){e.vx=0;if(--e.q===0){shots.push({x:e.x+12,y:e.y+26,vx:0,vy:1,g:.13,box:1,n:0});sfx.box();e.s=0}}else if(e.s>(hd()?55:75)&&abs(dx)<26)e.q=hd()?22:26;e.x=clamp(e.x+e.vx,e.bx-200,e.bx+200);e.y=e.by+sin(t*.07)*5} // 보안 드론: 머리 위를 따라다니다 깜빡인 뒤 상자를 떨어뜨린다
   else if(e.k==='b'){e.x=e.bx+sin(e.s*.018)*70;e.y=e.by+sin(e.s*.05)*22;e.vx=cos(e.s*.018)}
   else{
    if(e.k==='f'){if(e.g&&e.s%(hd()?HD.frog:75)===0){e.vy=-8.2;e.vx=(p.x<e.x?-1:1)*1.7;e.g=0}if(e.g)e.vx*=.7}
@@ -805,10 +802,11 @@ function lady(x,y,tm,sad,g=mate()){ // 갇힌 쪽(고르지 않은 캐릭터)
  ci(-3,-32+s,1.6,'#2b2340');ci(4,-32+s,1.6,'#2b2340');po('#ffc928',-9,-41+s,-10,-51+s,-4,-46+s,0,-53+s,4,-46+s,10,-51+s,9,-41+s);
  c.restore();
 }
+const EYE=[24,24,23,25,22]; // 기절 그림에서 왼쪽 눈이 시작하는 도트(k0~k4). 오른쪽 눈은 11~12도트 옆
 function king(x,y,B,tm,lv=bi().k){ // 회전의자를 탄 상사. 중앙/아래. lv: 그림 번호(k0~k4)
- c.save();c.translate(x,y);if(lv===3&&(B.st==='slam'||B.st==='aim')&&B.d<0)c.scale(-1,1);if(p&&abs(p.x+9-x)>14)B.lk=p.x+9<x; /* 북대리 눈동자는 주인공을 따라 좌우로(k3_look은 왼쪽 보기, 사용자 요청) */const st=B.st,stun=st==='stun',an=st==='aim'||st==='slam',k=stun?1.08:1;c.scale(k,2-k);if(st==='aim')c.translate(sin(tm*1.6)*2,0);
+ c.save();c.translate(x,y);if(lv===3&&(B.st==='slam'||B.st==='aim')&&B.d<0)c.scale(-1,1);if(p&&abs(p.x+9-x)>14)B.lk=p.x+9<x; /* 북대리 눈동자는 주인공을 따라 좌우로(k3_look은 왼쪽 보기, 사용자 요청) */const st=B.st,cry=st==='die',stun=st==='stun',an=st==='aim'||st==='slam',k=stun?1.08:1;c.scale(k,2-k);if(st==='aim')c.translate(sin(tm*1.6)*2,0);
  if(B.fl>0&&B.fl%6<3)c.globalAlpha=.55;
- const ps=[...(stun?['stun']:an?['slam']:[]),...(lv===3&&B.lk&&!stun&&!an?['look']:[]),'fly'],im=art('k'+lv,...ps)||(lv===2&&art('king',...ps));if(im){blit(im,'k'+lv,0,0,104);c.restore();return}if(lv>2)lv-=3; // 그림이 없을 때의 임시 그림은 3종뿐
+ const ps=[...(stun||cry?['stun']:an?['slam']:[]),...(lv===3&&B.lk&&!stun&&!an?['look']:[]),'fly'],im=art('k'+lv,...ps)||(lv===2&&art('king',...ps));if(im){blit(im,'k'+lv,0,0,104);if(cry)for(const q of[0,1]){const X=(EYE[lv]+3+q*11.5-32)*2,n=min(1,(B.n||0)/18);rr(X-2,-64,6,18*n,0,'#5cc8ff');rr(X,-64,2,18*n,0,'#d8f4ff');for(let i=0;i<3;i++){const u=(tm*1.1+i*13+q*6)%39;if(n>=1)rr(X+(q?1:-1)*u*.55,-46+u*u*.022,4,5,0,i%2?'#8fdcff':'#5cc8ff')}} /* 쓰러질 때: X자 눈에 눈물(사용자 의견, 2026-12-23) */c.restore();return}if(lv>2)lv-=3; // 그림이 없을 때의 임시 그림은 3종뿐
  const b=stun?3:sin(tm*.08)*2,P=[{ch:'#3d6f9e',cd:'#2c5278',su:'#8a93a8',sd:'#697188',ti:'#3f9c96',sk:'#f2c49c',ss:'#d99f78'},{ch:'#5b4a8a',cd:'#43356b',su:'#4a5a8c',sd:'#35426b',ti:'#e8483f',sk:'#ef9f84',ss:'#cf7762'},{ch:'#b8862c',cd:'#7d571a',su:'#2b2338',sd:'#1b1526',ti:'#f0b63c',sk:'#e3b08c',ss:'#bd8463'}][lv],w=[26,32,36][lv];
  /* 의자 */
  rr(-4,-20,8,14,2,'#3a3548');ln('#3a3548',5,-28,-6,0,-11,28,-6);for(const q of[-28,0,28])ci(q,-4,4.5,'#1d1a28');
