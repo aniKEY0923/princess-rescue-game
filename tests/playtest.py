@@ -28,7 +28,7 @@ while(Q.length&&performance.now()-T0<ms){
    if(s.clearT||s.p.x>goalX&&(seg===null||s.p.g)){win=it;ok=0;break}}
   if(win&&Object.values(suns).every(v=>v))return{win,it,suns,ms:performance.now()-T0};
   if(win&&!ok){ }
-  if(!ok)continue;const s=D.s,k=[Math.round(s.p.x/14),Math.round(s.p.y/14),Math.round(s.p.vy/3),Math.round(s.p.vx/2.5),j,s.p.sw||0,s.p.tb||0,L.lz.length?Math.floor(s.t/30)%5:0,Math.floor(s.p.gl/22),Math.floor((s.p.fv||0)/60),L.mv.length?Math.floor(s.t/70)%4:0,L.spot.length||L.dr.length?Math.floor(s.t/56)%8:0,L.gust?Math.floor(s.t/96)%10:0].join();
+  if(!ok)continue;const s=D.s,k=[Math.round(s.p.x/14),Math.round(s.p.y/14),Math.round(s.p.vy/3),Math.round(s.p.vx/2.5),j,s.p.sw||0,s.p.tb||0,L.lz.length?Math.floor(s.t/30)%5:0,Math.floor(s.p.gl/22),Math.floor((s.p.fv||0)/60),s.p.mb||0,L.mv.length?Math.floor(s.t/70)%4:0,L.spot.length||L.dr.length?Math.floor(s.t/56)%8:0,L.gust?Math.floor(s.t/96)%10:0].join();
   if(seen.has(k))continue;seen.add(k);best=Math.max(best,s.p.x);const z=snap();z.j=j;Q.push(z)}
  if(it%50===0)Q.sort((a,b)=>a.p.x-b.p.x)}
 return{win,it,suns,best:best/32,left:Q.length}}'''
