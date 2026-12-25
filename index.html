@@ -545,7 +545,7 @@ function build(n){
 
 /* ========== 게임 상태 ========== */
 let mode='title',stage=0,L,t=0,p,cam=0,camY=0,parts=[],items=[],bolts=[],waves=[],shots=[],tasks=[],piles=[],orgs=[],crumb={},boss=null,beat=0,princess=null,shake=0,got={},coins=0,hearts=3,cpI=-1,sunny=0,endT=0,endGo=0,pops=[],clearT=0,frames=0,banner=0;
-let gauge=0,dbg=0,newRec=0,newSc=0,cpF=0,tOut=0,GN=20; // cpF: 마지막 정수기에 닿은 시각(프레임), tOut: 시간 초과로 끝남 // 하트 GN개를 모으면 체력 1칸(gauge), 테스트 이동을 쓴 판은 기록 안 함(dbg)
+let boxS=0,gauge=0,dbg=0,newRec=0,newSc=0,cpF=0,tOut=0,GN=20; // cpF: 마지막 정수기에 닿은 시각(프레임), tOut: 시간 초과로 끝남 // 하트 GN개를 모으면 체력 1칸(gauge), 테스트 이동을 쓴 판은 기록 안 함(dbg)
 const spAt=q=>q.x+sin((t+q.ph)*.014)*q.ax,spOn=q=>!q.b||(t+q.ph)%190<130,lit=x=>L.spot.some(q=>spOn(q)&&abs(spAt(q)-x*T-16)<q.w/2), // 컨퍼런스홀 무대 조명
  GU=480,gu=()=>{const u=t%GU;return L.gust&&u>=280?(floor(t/GU)%2?-1:1)*min(1,(u-280)/40,(GU-u)/20):0}; // 옆바람: 8초 주기로 좌우가 바뀐다. 230부터 예고
 const XS=[70,52,58],XQ=()=>XS; // 구덩이 가위: 올라가는(내려가는) 프레임, 위에서 멈추는 프레임, 숨어 있는 프레임
@@ -557,6 +557,7 @@ const msp=()=>[1,1.06,1.12,1.18,1.25][floor((FL[fl].n-1)/4)]; // 몬스터 걷�
 function load(n,keep){
  fl=n;stage=FL[n].th;L=build(FL[n].m);parts=[];items=[];bolts=[];waves=[];shots=[];tasks=[];piles=[];orgs=[];beat=0;crumb={};pops=[];boss=null;princess=null;shake=0;sunny=0;clearT=0;endT=0;endGo=0;eBtn(0);endStop();
  if(!keep){got={};coins=0;cpI=-1;cpF=0;hearts=3;frames=0;banner=150;gauge=0;dbg=0}
+ if(!keep)boxS=floor(random()*9999);for(let y=0;y<H;y++)for(let x=0;x<L.W;x++)if(L.m[y][x]==='H'){let a=x,b=x;const R=L.m[y],B=q=>q==='?'||q==='c'||q==='H';while(B(R[a-1]))a--;while(B(R[b+1]))b++;const Q=[];for(let i=a;i<=b;i++)if(R[i]!=='c')Q.push(i);R[x]='?';R[Q[floor(hash(boxS*7+a*13+y)*Q.length)%Q.length]]='H';x=b} // 커피 자리는 상자 줄 안에서 판마다 바뀐다(가운데가 늘 커피라는 사용자 의견, 2026-12-26). 다시 도전하면 boxS가 그대로라 같은 자리
  for(const k in got){const[x,y]=k.split(',');if(got[k]==='u')L.m[y][x]='u';else L.m[y][x]='.'}
  GN=20;
  L.en=L.en.map(e=>({...e,w:24,h:e.k==='b'?22:24,y:e.y+(e.k==='b'?0:8),vx:(e.k==='u'?-1.5:-.9)*msp(),vy:0,by:e.y,bx:e.x,s:hash(e.x)*99|0,dead:0}));
@@ -624,7 +625,7 @@ function bump([x,y]){
  const k=at(x,y),cx=x*T+16,cy=y*T;if(k!=='c'&&k!=='?'&&k!=='H')return;
  for(const e of L.en)if(!e.dead&&abs(e.x+12-cx)<26&&abs(e.y+e.h-cy)<8){e.dead=1;e.vy=-5}
  if(k==='c'){L.m[y][x]='.';got[x+','+y]='.';sfx.box();puff(cx,cy+16,10,'#d98a4a',4,5)}
- else{L.m[y][x]='u';got[x+','+y]='u';sfx.box();if(k==='?'){giveCoin(cx,cy-12);pop(cx,cy-10,'+1')}else{items.push({k:'coffee',x:cx-10,y:cy-22,w:20,h:20,vx:rollDir(x,y)*1.5,vy:-4,top:cy});sfx.open()}}
+ else{L.m[y][x]='u';got[x+','+y]='u';L.hb=[x,y,t];sfx.box();if(k==='?'){giveCoin(cx,cy-12);pops.push({x:cx,y:cy,y0:cy,s:'',a:36,h:1});pop(cx+25,cy-14,'+1')}else{items.push({k:'coffee',x:cx-10,y:cy-22,w:20,h:20,vx:rollDir(x,y)*1.5,vy:-4,top:cy});sfx.open()}}
 }
 function rollDir(x,y){ // 커피가 굴러 떨어질 쪽: 상자 줄 끝 바로 옆에 설 수 있는 바닥이 있는 쪽(점프로는 상자 위에 못 올라간다)
  const ok=d=>{let a=x;while(solid(at(a+d,y)))a+=d;for(const n of[a+d,a+d*2])for(let b=y;b<=H;b++){const k=b>=H?'.':at(n,b);if(solid(k)){if(b-y>5||b-y<2)return 0;break}if(k==='^'||k==='J'||b>=H)return 0}return 1};
@@ -1241,6 +1242,7 @@ function outside(R,S,G,rep){ // 바깥 배경: 18층 외부물류창고, 19층 �
    rr(x+34,G-112,36,18,1,'#1f9a5a');rr(x+38,G-109,10,12,0,'#eafff2');rr(x+52,G-104,8,3,0,'#eafff2');po('#eafff2',x+59,G-108,x+67,G-102.5,x+59,G-97);rr(x+84,G-60,12,18,1,'#c8303c');rr(x+6,G-56,14,20,0,'#e9edf0');for(let j=0;j<4;j++)rr(x+8,G-52+j*4,10,1.5,0,'#8a93a8')}}); // 옥상 출입문
 }
 function portrait(x,G){rr(x+29,G-92,28,15,4,'#14101e');po('#fff',x+38,G-92,x+48,G-92,x+43,G-84);ci(x+43,G-102,13,'#8f8488');ci(x+42,G-103,11.5,'#b3a8aa');rr(x+33,G-106,20,6,1,'#14101e');po('#f0b63c',x+35,G-113,x+34,G-121,x+39,G-117,x+43,G-122,x+47,G-117,x+52,G-121,x+51,G-113)}
+const QM=['.####.','##..##','##..##','....##','...##.','..##..','..##..','......','..##..','..##..']; // 물음표 도트
 function tiles(){
  const S=STG[stage],x0=floor(cam/T)-1,x1=x0+vw/T+3,y0=floor(camY/T);
  for(let x=x0;x<=x1;x++){
@@ -1258,8 +1260,8 @@ function tiles(){
    }else if(k==='>'||k==='<'||k==='r'){const R=k==='r',d=R?rdir():k==='>'?1:-1,o=((t*(R?2.3:1.5)*d)%16+16)%16,ac=R?(t%200>165&&t%8<4?'#ffffff':d>0?'#5fe0d4':'#ff8fb0'):'#ffc928';rr(X-.5,Y,T+1,18,0,'#3a3548');c.fillStyle='#5d6680';c.fillRect(X-.5,Y,T+1,3);c.save();c.beginPath();c.rect(X,Y+3,T,12);c.clip();for(let i=-1;i<3;i++){const a=X+i*16+o+8;po(ac,a-4*d,Y+4,a-d,Y+4,a+4*d,Y+9,a-d,Y+14,a-4*d,Y+14,a+d,Y+9)}c.restore();rr(X-.5,Y+15,T+1,4,0,'#8a93a8');ci(X+16,Y+21,4.5,'#5d6680');ci(X+16,Y+21,2,'#c9ced9');if(solid(at(x,y+1))){c.fillStyle=S.dirt;c.fillRect(X,Y+25,T+.6,7.6)}if(R&&at(x+1,y)!=='r'){rr(X+22,Y-44,5,46,0,'#3a3548');rr(X+12,Y-52,18,12,2,'#1d1a28');rr(X+14,Y-50,14,8,0,ac)} // 러닝머신 손잡이(불빛 색이 방향)
 
    }else if(k==='c'){rr(X+1,Y+1,30,30,2,'#9a6a3c');rr(X+3,Y+3,26,26,1,'#d9a869');rr(X+12,Y+3,8,26,0,'#f0d9a8');rr(X+3,Y+14,26,2,0,'#9a6a3c');rr(X+5,Y+20,5,5,0,'#e8483f')}
-   else if(k==='?'||k==='H'){const z=.5+.5*sin(t*.08+x);c.globalAlpha=.2+z*.12;ci(X+16,Y+16,25,'#ffd95a');c.globalAlpha=1;rr(X+1,Y+1,30,30,7,'#8a2638');rr(X+4,Y+4,24,24,5,'#ffc928');heart(X+16,Y+16.5,9.5,'#e8483f')}
-   else if(k==='u'){rr(X+1,Y+1,30,30,7,S.dk);rr(X+4,Y+4,24,24,5,'#8f7482')}
+   else if(k==='?'||k==='H'){const z=.5+.5*sin(t*.08+x);c.globalAlpha=.2+z*.12;ci(X+16,Y+16,25,'#ffd95a');c.globalAlpha=1;rr(X+1,Y+1,30,30,7,'#8a2638');rr(X+4,Y+4,24,24,5,'#ffc928');for(const[a,b]of[[6,6],[24,6],[6,24],[24,24]])rr(X+a,Y+b,2,2,0,'#b8791a');const sh=(t+x*5)%110<14;QM.forEach((r,j)=>[...r].forEach((q,i)=>{if(q!=='#')return;c.fillStyle='#8a3a1a';c.fillRect(X+12+i*2,Y+8+j*2,2,2)}));QM.forEach((r,j)=>[...r].forEach((q,i)=>{if(q!=='#')return;c.fillStyle=sh?'#ffffff':'#fff6dc';c.fillRect(X+10+i*2,Y+6+j*2,2,2)}))} // 하트 상자도 커피 상자도 물음표. 무엇이 들었는지는 쳐 보면 튀어나온다(마리오처럼, 사용자 의견, 2026-12-26)
+   else if(k==='u'){const q=L.hb&&L.hb[0]===x&&L.hb[1]===y?t-L.hb[2]:99,o=q<12?-sin(q/12*Math.PI)*9:0;rr(X+1,Y+1+o,30,30,7,S.dk);rr(X+4,Y+4+o,24,24,5,'#8f7482')} // 치면 통 튄다
    else if(k==='='){const l=at(x-1,y)!=='=',e2=at(x+1,y)!=='=';c.fillStyle='#6b4a3a';c.fillRect(X,Y+8,T+.5,4);c.fillStyle='#d9a869';c.fillRect(X,Y,T+.5,8);c.fillStyle='#fff3d8';c.fillRect(X,Y,T+.5,2.5);if(l)po('#6b4a3a',X+4,Y+12,X+14,Y+12,X+4,Y+22);if(e2)po('#6b4a3a',X+28,Y+12,X+18,Y+12,X+28,Y+22)}
    else if(k==='~'){const z=crumb[x+','+y]||0,o=z>28?min(1,max(0,(z-160)/30)):1;c.globalAlpha=o;const s=z&&z<=28?sin(z*2)*2:0;for(let i=0;i<4;i++)rr(X+1+s+(i%2)*2,Y+i*3.4,28,3,0,i%2?'#c9d4ff':'#fff');rr(X+12+s,Y,5,13,0,'#e8483f');c.globalAlpha=1}
    else if(k==='^'&&one('foe_pin'))blit(one('foe_pin'),'foe',X+16,Y+32,32);
@@ -1370,7 +1372,7 @@ function scene(){
    for(const s of[-1,1]){c.save();c.translate(X+s*(63+floor(t/5)%3*3),Y-12);c.scale(s,1);for(const j of[0,14]){po('#331536',j,-12,j+8,-12,j+20,0,j+8,12,j,12,j+10,0);po('#ff2547',j+4,-10,j+8,-10,j+18,0,j+8,10,j+4,10,j+13,0)}c.restore()}
    c.save();c.translate(X,Y-34);c.rotate(-.05);rr(-58,-17,116,34,0,'#241a2e');rr(-56,-15,112,30,0,'#fff8ee');c.strokeStyle='#e5233f';c.lineWidth=2;c.strokeRect(-52,-11,104,22);label(bs().rain?'전원 야근!':'긴급 업무!',0,6,17,'#d01c38','center');c.restore()}
   for(const w of waves){c.save();c.translate(Math.round(w.x/2)*2,w.y);c.scale(sign(w.v),1);for(const[x,y,q]of[[-28,-14,0],[-42,-5,9],[-55,-16,17]]){const u=y+Math.round(sin(t*.35+q)*2)*2;rr(x-6,u-5,12,12,0,'#241a2e');rr(x-4,u-3,8,8,0,'#fff8ee');rr(x-4,u-3,8,2,0,'#e5233f')}c.imageSmoothingEnabled=false;c.drawImage(urg,-16,-32,32,32);c.restore()}}
- for(const q of pops)txt(q.s,q.x,q.y,16,'#ffe28a');
+ for(const q of pops)if(q.h){const u=(36-q.a)/36;c.globalAlpha=min(1,q.a/6);pix('coin',q.x,q.y0-sin(u*Math.PI*.8)*46);c.globalAlpha=1}else txt(q.s,q.x,q.y,16,'#ffe28a'); // h: 상자에서 튀어나오는 민트 하트
  if(p.open){rr(p.x-8,p.y-48,34,5,2.5,'#1d1233');rr(p.x-7,p.y-47,32*p.gl/GL(),3,1.5,'#ffc928')}
  if(endT>60){const x=princess.x,y=princess.y-30;c.font='15px Galmuri11,sans-serif';{const w=max(60,c.measureText(tx('bubble')).width+24);rr(x-17-w/2,y-32,w,30,10,'#fff6dc')};po('#fff6dc',x-8,y-4,x+6,y-4,x,y+6);label(tx('bubble'),x-17,y-12,15,'#8a2638','center')}
  c.restore();if(L.dark)darkness();if(L.gust&&!clearT&&!endT)gustDraw();if(mode!=='end')hud();
