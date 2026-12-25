@@ -45,6 +45,8 @@ for(let k=0;k<6;k++){D.play(n);let a=D.s.L.arena[0],b=D.s.L.arena[1];D.s.p.x=a+5
    else if(K){dir=px<K.tx?-1:1;if(px<a+40)dir=1;if(px>b-40)dir=-1}
    else if(ret&&F&&B.st==='fly'){dir=Math.abs(F.x-px)>6?Math.sign(F.x-px):0;if(Math.abs(F.x-px)<60)j=1}
    else{const X=(a+b)/2+B.d*40;dir=Math.abs(X-px)>20?Math.sign(X-px):0}}
+  else if(D.BOSS[D.FL[n].b].ai==='org'&&B.st!=='stun'){ // 북본부장: 없어질 부서에서 나가 가장 가까운 멀쩡한 부서로
+   let X=px,c=1e9;D.ORG.forEach((o,i)=>{const m=a+(o[0]+o[1]+1)*T/2,k=Math.abs(m-px)+(s.orgs.some(q=>q.i===i)?5000:0)+(B.st==='aim'&&Math.abs(m-bx)<120?3000:0);if(k<c){c=k;X=m}});dir=Math.abs(X-px)>8?Math.sign(X-px):0}
   else if(K&&!thr){dir=px<K.tx?-1:1;if(px<a+40)dir=1;if(px>b-40)dir=-1} // 북대표(대리 시절)의 일감
   else if(F&&B.st==='fly'&&!thr){dir=Math.abs(F.x-px)>6?Math.sign(F.x-px):0;if(Math.abs(F.x-px)<60)j=1}
   else if(s.orgs.length&&(B.st==='aim'||B.st==='slam')){dir=bx>(a+b)/2?-1:1;if(Math.abs(bx-px)>150)dir=0;if(W)j=1}
