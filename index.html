@@ -5,7 +5,17 @@
 <title>굿앤그컴퍼니</title>
 <meta name="claude:search" content="A side-scrolling pixel-art platformer game in Korean set in an evil company. The hero runs, stomps paperwork monsters, collects hearts and glides with an umbrella up a 12-floor building, from a Monday office through the night shift to the executive suite, each floor with its own gimmick, beating a task-dumping senior, a team leader and a department head to free a captured friend. On the title screen the player picks one of two characters and the other becomes the one to rescue. Characters, backgrounds and story text can be replaced in an art screen. Touch buttons and keyboard. Also: retro office platform game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<style>@font-face{font-family:Galmuri11;src:url(https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/Galmuri11.woff2) format("woff2");font-display:swap}</style>
+<style>@font-face{font-family:Galmuri11;src:url(https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/Galmuri11.woff2) format("woff2");font-display:swap}/* 엔딩 서비스컷(사용자가 GPT와 만든 그림, 2026-12-25) */
+#album{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:min(3vh,22px);background:#1a1230;color:#fff6dc;font-family:Galmuri11,sans-serif;text-align:center;cursor:pointer;user-select:none;-webkit-user-select:none;animation:abf .5s}
+#album div{--z:min(43vw,33vh);display:grid;grid-template-columns:repeat(2,var(--z));gap:min(3vw,16px)}
+#album img{width:var(--z);height:var(--z);box-sizing:border-box;border:min(1.4vw,7px) solid #fff6dc;border-radius:3px;box-shadow:0 5px 0 #0d0820;opacity:0;transform:rotate(var(--r))}
+#album img.on{opacity:1;animation:abd .5s cubic-bezier(.3,1.5,.6,1)}
+#album b{font-size:clamp(22px,4.4vh,38px);font-weight:400;color:#ffe28a;opacity:0}#album small{font-size:14px;color:#b9a9e0;opacity:0}
+#album.fin b,#album.fin small{opacity:1;transition:opacity .6s}
+@media (orientation:landscape){#album div{--z:min(22vw,62vh);grid-template-columns:repeat(4,var(--z))}}
+@keyframes abf{from{opacity:0}}@keyframes abd{from{opacity:0;transform:translateY(-60px) rotate(9deg) scale(1.25)}}
+@media (prefers-reduced-motion:reduce){#album,#album img.on{animation:none}}
+</style>
 <style>
 :root{color-scheme:dark;--night:#1d1233;--ink:#fff6dc;--sun:#ffc928;--red:#e8483f}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -257,7 +267,7 @@ let artOn=0; // 기본 그림을 다 받았는지(최대 12초). 그 전에는 �
 const IMG={},SRC={},ART={};let cfg={t:{},z:{}}; // IMG: 이 기기에서 바꾼 그림, ART: art/ 폴더 기본 그림
 /* art/ 폴더 기본 그림. 파일을 넣고 이름을 여기에 적으면 모든 사람에게 보인다 */
 const ART_FILES=['key_desk','bok_desk',...['key','bok'].flatMap(w=>['idle','run1','run2','jump','hurt','caged','free'].map(k=>w+'_'+k)),...[0,1,2,3,4].flatMap(i=>['fly','slam','stun'].map(k=>'k'+i+'_'+k)),'k3_look','urgent',...['j','f','b','u','d','x','pin','task'].map(k=>'foe_'+k),...['coin','key','coffee','ramen','drink'].map(k=>'item_'+k)];
-const artSrc=id=>'art/'+id.replace(/^key_/,'cap_')+(id==='key_desk'?'4':/^k\d_/.test(id)?'5':/_desk$|^bok_/.test(id)?'3':'')+'.png'; // 보스는 5(Codex 최종 디자인, 2026-12-22). 이름 끝의 3은 선을 다듬은 최종판(2026-12-20 사용자 확정). 키인턴 책상만 4(눈물을 양쪽 눈에, 사용자 요청). 키인턴은 검은 모자(cap_*)가 기본. 모자 없는 그림은 key_*로 남겨 둠
+const artSrc=id=>'art/'+id.replace(/^key_/,'cap_')+(id==='key_desk'?'4':id==='foe_task'||id==='urgent'?'2':/^k\d_/.test(id)?'5':/_desk$|^bok_/.test(id)?'3':'')+'.png'; // 보스는 5(Codex 최종 디자인, 2026-12-22). 이름 끝의 3은 선을 다듬은 최종판(2026-12-20 사용자 확정). 키인턴 책상만 4(눈물을 양쪽 눈에, 사용자 요청). 키인턴은 검은 모자(cap_*)가 기본. 모자 없는 그림은 key_*로 남겨 둠
 try{const q=JSON.parse(localStorage.getItem('game-cfg'));if(q)cfg={t:q.t||{},z:q.z||{},px:q.px}}catch(e){}
 const dot=()=>cfg.px!==0,small=im=>dot()&&im.height<=160&&c===low;
 const tx=k=>(cfg.t[k]||TX[k][1]).replace(/\{상대(와|를)?\}/g,(_,j)=>{const n=WHO[mate()];return j==='와'?jo(n,'과','와'):j==='를'?jo(n,'을','를'):n}),keepCfg=()=>{try{localStorage.setItem('game-cfg',JSON.stringify(cfg))}catch(e){}};
@@ -494,7 +504,7 @@ function load(n,keep){
  spawn();cam=clamp(p.x-vw*.4,0,L.W*T-vw);
 }
 function spawn(){const q=L.cp[cpI],ox=p?p.x:0;p={x:q?q.x:2*T,y:(q?q.y:11*T)-28,w:18,h:28,vx:0,vy:0,f:1,on:null,g:0,co:0,gl:0,open:0,inv:q?60:0,run:0,sq:0};jBuf=0;
- if(boss&&orgs.length)p.x=L.arena[0]+7+T*[3,7,11,15].reduce((m,v)=>abs(L.arena[0]+v*T-ox)<abs(L.arena[0]+m*T-ox)?v:m)} // 북본부장전: 구멍에 빠지면 부서 사이의 남은 바닥으로
+ if(boss&&orgs.length){const C=ORG.map((q,i)=>[L.arena[0]+(q[0]+q[1]+1)*T/2,orgs.some(o=>o.i===i)?9999:0]);p.x=C.reduce((m,v)=>abs(v[0]-ox)+v[1]<abs(m[0]-ox)+m[1]?v:m)[0]-9}} // 북본부장전: 구멍에 빠지면 가장 가까운 멀쩡한 부서로
 const puff=(x,y,n,col,sp=3,r=4)=>{for(let i=0;i<n;i++)parts.push({x,y,vx:(random()-.5)*sp*2,vy:-random()*sp*1.4,r:r*(.5+random()*.8),a:1,col})};
 const pop=(x,y,s)=>pops.push({x,y,s,a:60});
 const hit=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
@@ -693,7 +703,7 @@ function follow(){
 const BOSS=[{k:3,nm:'boss3',ai:'senior',ttl:'업무 인수인계',hp:3,gap:100,n:2,stun:215},
  {k:0,nm:'boss0',ai:'stamp',ttl:'야근 계획 발표',hp:3,gap:106,n:2,stun:205,wave:2.3,slams:1,thr:0,amp:150,warn:66},
  {k:1,nm:'boss1',ai:'stamp',ttl:'분기 실적 보고',hp:4,gap:94,n:2,stun:185,wave:2.5,slams:1,thr:0,pile:1,amp:170,warn:58,late:{slams:2}},
- {k:4,nm:'boss4',ai:'stamp',ttl:'조직 개편 발표',hp:5,gap:100,n:2,stun:185,wave:2.6,slams:1,thr:0,org:1,tag:'발령',amp:170,warn:66},
+ {k:4,nm:'boss4',ai:'org',ttl:'조직 개편 발표',hp:5,stun:185,org:1},
  {k:2,nm:'boss',ai:'stamp',ttl:'전 직원 야근 선포',hp:6,gap:140,n:1,stun:180,wave:2.6,slams:1,thr:0,amp:175,warn:64,rain:1,tag:'야근',ph:[{say:'오늘은 전 직원 야근이다!'},{n:2,say:'퇴근? 그게 뭔가?'},{alt:1,gap:210,say:'자리를 옮겨도 야근이야!'},{alt:1,n:2,gap:210,say:'한 명도 못 나가!'},{mid:1,n:2,say:'양쪽 문 다 잠갔네!'},{mid:1,alt:1,n:2,gap:200,say:'야근은 끝나지 않아!!'}]}]; // 북대표: "전 직원 야근"(rain) 하나만 맞을수록 커진다(ph): 한 방향 → 안전한 자리가 바뀜(alt) → 양쪽에서 동시에(mid). 옛 보스 공격을 차례로 다시 쓰던 "라떼 시절"은 답습 느낌이라 뺐다(사용자 승인, 2026-12-25). 대사는 Claude가 쓴 임시 문구
 const bs=()=>{const S=bi(),q=S?.ph?.[S.hp-(boss?.hp??S.hp)]||(boss?.hp<=2?S?.late:0),B=q?{...S,...q}:S;return B}; // 지금 쓰는 공격까지 합친 보스 수치
 const bsay=(B,s,n=80)=>{B.say=s;B.sn=n}; // 보스 말풍선
@@ -707,11 +717,11 @@ function bossStep(){
   if(princess)sunny=min(.45,B.n/260);
   if(B.n>120){boss=null;beat=1;puff(B.x+56,B.y+38,40,'#ffc928',8,9);sfx.sun();p.inv=0;if(princess)princess.free=1;else L.gate.lock=0;L.op=1}return}
  if(S.ph&&B.rk!==B.hp&&(B.st==='fly'||B.st==='in'&&B.n>50)){B.rk=B.hp;bsay(B,S.say,120)}
- (sr?seniorAI:stampAI)(B,S,a,b,G,S.ph?min(2,(S.hp-B.hp)>>1):S.hp-B.hp);
+ (sr?seniorAI:S.org?orgAI:stampAI)(B,S,a,b,G,S.ph?min(2,(S.hp-B.hp)>>1):S.hp-B.hp);
  if(!hit(p,{x:B.x+10,y:B.y+10,w:B.w-20,h:B.h-10}))return;
  const top=p.vy>0&&p.y+p.h-B.y<34;
  if(B.st==='stun'){if(top){B.hp--;B.fl=30;p.vy=-11;p.gl=GL();B.n=0;sfx.stomp();shake=10;puff(B.x+56,B.y,18,'#ffc928',6,6);
-   if(B.hp<=0){if(princess)rec();B.st='die';B.sn=0;bolts=[];waves=[];shots=[];tasks=[];piles=[];for(const q of orgs)orgSet(q,'#');orgs=[];L.en=[];p.inv=999}else{B.st='hit';if(S.ph)tasks=[];if(S.hp>4&&B.hp===4)items.push({k:'coffee',x:(a+b)/2,y:3*T,w:20,h:20,vx:0,vy:0});if(B.hp===2)items.push({k:'ramen',x:(a+b)/2,y:3*T,w:20,h:20,vx:0,vy:0});if(S.hp>4&&B.hp===1&&!S.rain)L.en.push({k:'j',x:b-70,y:G-60,w:24,h:24,vx:-1,vy:0,s:0,dead:0})}}}
+   if(B.hp<=0){if(princess)rec();B.st='die';B.sn=0;bolts=[];waves=[];shots=[];tasks=[];piles=[];for(const q of orgs)orgSet(q,'#');orgs=[];L.en=[];p.inv=999}else{B.st='hit';if(S.ph)tasks=[];if(S.hp>4&&B.hp===4)items.push({k:'coffee',x:(a+b)/2,y:3*T,w:20,h:20,vx:0,vy:0});if(B.hp===2)items.push({k:'ramen',x:(a+b)/2,y:3*T,w:20,h:20,vx:0,vy:0});}}}
  else if(top&&(sr||B.st!=='slam'))p.vy=-8;else if(B.st!=='hit')hurt();
 }
 /* 결재하는 상사(북팀장, 북부장): 반려 도장을 떨어뜨리고, 내려찍으며 긴급 업무 메일을 보낸다. 내려찍은 뒤 잠깐 어지러워한다.
@@ -725,15 +735,13 @@ function stampAI(B,S,a,b,G,fast){
   if(S.rain){if(B.n%gap===30&&B.c<S.n){B.c++;const o=a+24+random()*50,d=S.mid?0:random()<.5?1:-1;sweep(o,b,88,S.warn,7,d);if(S.alt)sweep(o-44>a+12?o-44:o+44,b,88,S.warn,7,d,48)}} // 전 직원 야근. alt면 방금 도장이 찍힌 자리가 다음 안전한 자리
   else if(B.n%gap===gap-1&&B.c<S.n){B.c++;bolt(clamp(p.x+9+p.vx*14,a+16,b-16),G,(S.warn||60)-fast*3);if(S.two&&fast>1)bolt(clamp(p.x+9+(p.x<(a+b)/2?120:-120),a+16,b-16),G,62)}
   if(S.pile&&B.n%gap===(gap>>1)&&B.c<(fast>0?2:1)){let X=clamp(p.x+9,a+40,b-40);for(const q of piles)if(abs(q.x-X)<80)X=q.x+(q.x>(a+b)/2?-90:90);piles.push({x:X,n:0,st:0,life:fast>0&&!B.c?120:330})} // 두 개일 때 첫 탑은 일찍 쓰러지고, 마지막 탑은 내려찍기 유인용으로 남는다
-  if(S.org&&B.n%gap===(gap>>1)&&B.c<(fast>1&&!S.rain?2:1)){let i=ORG.findIndex(q=>p.x+9<a+(q[1]+1)*T);if(i<0)i=4;if(orgs.some(q=>abs(q.i-i)<2))i=(i+2)%5;if(!orgs.some(q=>abs(q.i-i)<2))orgs.push({i,x0:floor(a/T)+ORG[i][0],x1:floor(a/T)+ORG[i][1],n:0,st:0,life:fast>1&&!B.c?150:300})}
   if(S.thr&&B.n%gap===(gap>>1)&&B.c<S.n&&(S.thr>1?B.c<S.thr:B.c%2)){const dx=p.x+9-B.x-56,dy=p.y+10-B.y-50,d=Math.hypot(dx,dy)||1;shots.push({x:B.x+56,y:B.y+50,vx:dx/d*S.v,vy:dy/d*S.v,n:0});sfx.open()}
   if(B.c>=S.n&&B.n>gap*S.n+(S.rain?0:60)){B.st='aim';B.n=0;B.c=0;B.sl=0}
  }else if(B.st==='aim'){const X=clamp(p.x+9-56,a+6,b-118);B.x+=clamp(X-B.x,-5,5);B.y+=((stage===1?2.1:1.2)*T-B.y)*.12;if(B.n>66-fast*4){B.st='slam';B.n=0;B.vy=0}}
  else if(B.st==='slam'){if(B.n>14){B.vy+=1;B.y+=min(B.vy,14)}if(B.y+B.h>=G){B.y=G-B.h;B.sl++;B.st=B.sl<S.slams?'aim':'stun';B.n=0;shake=16;sfx.slam();puff(B.x+56,G,22,'#fff6dc',6,6);
    const Q=piles.filter(q=>q.st===1&&abs(q.x-B.x-56)<70);if(Q.length){for(const q of Q){scatter(q.x,G-40);piles.splice(piles.indexOf(q),1)}B.n=-80;pop(B.x+56,B.y-14,'서류에 파묻혔어요!')} // 서류탑으로 유인하면 메일이 안 나오고 더 오래 어지러워한다
-   else{const O=orgs.find(q=>q.st===1&&B.x+56>q.x0*T-10&&B.x+56<(q.x1+1)*T+10);if(O){B.y=G-B.h+32;B.n=-80;pop(B.x+56,B.y-14,'본인 자리도 없앴어요!')} // 없앤 자리로 유인하면 빠져서 더 오래 어지러워한다
-    else if(S.rain){for(const s of[-1,1])for(let i=0;i<7;i++){const x=B.x+56+s*(104+i*88);if(x>a+12&&x<b-12)bolt(x,G,48+i*8)}} // 북대표는 메일 대신 도장이 양쪽으로 퍼져 나간다
-    else waves.push({x:B.x,y:G,v:-S.wave},{x:B.x+B.w,y:G,v:S.wave})}}}
+   else if(S.rain){for(const s of[-1,1])for(let i=0;i<7;i++){const x=B.x+56+s*(104+i*88);if(x>a+12&&x<b-12)bolt(x,G,48+i*8)}} // 북대표는 메일 대신 도장이 양쪽으로 퍼져 나간다
+   else waves.push({x:B.x,y:G,v:-S.wave},{x:B.x+B.w,y:G,v:S.wave})}}
  else if(B.st==='stun'){if(B.y<G-B.h)B.y=min(G-B.h,B.y+10);if(B.n>S.stun-fast*8){B.st='fly';B.n=0}}
  else if(B.st==='hit'){B.y+=(fly-B.y)*.06;if(B.n>70){B.st='fly';B.n=0}}
 }
@@ -756,13 +764,38 @@ function seniorAI(B,S,a,b,G,fast){
  }else if(B.st==='stun'){B.y=min(floorY,B.y+6);if(B.n>S.stun-fast*10){B.st='fly';B.n=0;B.c=0}}
  else if(B.st==='hit'){if(B.n===2)bsay(B,'후배님, 왜 이래~',66);B.y=floorY;B.x+=clamp(home-B.x,-4,4);if(B.n>70){B.st='fly';B.n=0;B.c=0}}
 }
-/* 조직개편(북본부장): 바닥을 다섯 부서(3칸씩, 사이에 1칸은 남는다)로 나누고 주인공이 선 부서를 없앤다. st 0 예고, 1 없어짐 */
-const ORG=[[0,2],[4,6],[8,10],[12,14],[16,18]],orgSet=(q,k)=>{for(let x=q.x0;x<=q.x1;x++)for(let y=11;y<H;y++)L.m[y][x]=k};
+/* 조직개편(북본부장, 2026-12-25에 새로 짬. 도장·내려찍기·메일은 앞 보스와 반복이라 뺐다): 바닥을 다섯 부서로 나누고 지시봉으로 가리킨 부서를 없앤다.
+ ORW: 맞을수록 바뀌는 순서. [시작 프레임, 부서, 없어져 있는 시간]. 부서 'p'는 주인공 자리, 'q'는 거기서 두 칸 옆.
+ 다 없애고 나면 자기 자리에 앉아 그 부서까지 없애는 바람에 빠져서 어지러워진다. 부서 사이에 늘 안전한 칸이 있으면 안 되므로 틈 없이 붙인다 */
+const ORW=[
+ [[40,'p',110],[130,'p',110]],
+ [[30,'p',110],[108,'p',110],[186,'p',110]],
+ [[30,'p',120],[30,'q',120],[180,'p',120],[180,'q',120]],
+ [[30,1,110],[30,3,110],[172,0,110],[172,2,110],[172,4,110]],
+ [0,1,2,3,4].flatMap(i=>[[30+i*44,i,38],[280+i*44,4-i,38]]).sort((a,b)=>a[0]-b[0])],
+ OSAY=['조직 개편을 시작하지!','이 부서도 필요 없겠군.','두 부서씩 정리하지!','한 줄 걸러 없애게!','전 부서 재배치!'];
+function orgAI(B,S,a,b,G){
+ const fly=3.2*T,lost=S.hp-B.hp,mid=i=>a+(ORG[i][0]+ORG[i][1]+1)*T/2,at=x=>{const i=ORG.findIndex(q=>x<a+(q[1]+1)*T);return i<0?4:i},
+  cut=(i,life)=>{if(orgs.some(q=>q.i===i))return;orgs.push({i,x0:floor(a/T)+ORG[i][0],x1:floor(a/T)+ORG[i][1],n:0,st:0,life});sfx.open()};
+ if(B.st==='in'){B.y+=(fly-B.y)*.05;if(B.n>90){B.st='fly';B.n=0}}
+ else if(B.st==='fly'){
+  const Q=ORW[lost];if(B.n===1){B.c=0;B.fl2=lost===4&&p.x+9<(a+b)/2;bsay(B,OSAY[lost],110)} // 마지막 순서는 주인공 반대쪽부터
+  const now=p.x+9;for(;B.c<Q.length&&B.n>=Q[B.c][0];B.c++){let i=Q[B.c][1];const me=at(now);if(i==='p')i=me;else if(i==='q')i=(me+2)%5;else if(B.fl2)i=4-i;B.tg=mid(i);cut(i,Q[B.c][2])}
+  B.x+=clamp(clamp((B.tg??(a+b)/2)+90*(((B.tg??a)>(a+b)/2)?-1:1)-56,a+6,b-118)-B.x,-3.4,3.4);B.y+=(fly+sin(t*.07)*8-B.y)*.08;
+  if(B.c>=Q.length&&!orgs.length){B.st='aim';B.n=0;B.tg=null;const me=at(p.x+9);let k=0;for(let i=0;i<5;i++)if(abs(i-me)>1&&(abs(k-me)<2||abs(i-me)<abs(k-me)))k=i;B.seat=k;bsay(B,'내 자리는 여기!',90)}
+ }else if(B.st==='aim'){ // 자기 자리에 앉아 버튼을 잘못 누른다
+  B.x+=clamp(mid(B.seat)-56-B.x,-7,7);if(B.n>34)B.y=min(G-B.h,B.y+7);
+  if(B.n===72){cut(B.seat,99999);bsay(B,'어? 여긴 내 자린데…',90)}
+  if(B.n>72&&orgs.some(q=>q.i===B.seat&&q.st===1)){B.st='stun';B.n=0;shake=14;pop(clamp(B.x+56,cam+96,cam+vw-96),B.y-14,'본인 자리도 없앴어요!')}
+ }else if(B.st==='stun'){B.y=min(G-B.h+32,B.y+6);if(B.n>S.stun-lost*6){B.st='fly';B.n=0;for(const q of orgs)q.life=0}}
+ else if(B.st==='hit'){for(const q of orgs)q.life=0;B.y+=(fly-B.y)*.06;if(B.n>70){B.st='fly';B.n=0}}
+}
+const ORG=[[0,3],[4,7],[8,10],[11,14],[15,18]],orgSet=(q,k)=>{for(let x=q.x0;x<=q.x1;x++)for(let y=11;y<H;y++)L.m[y][x]=k};
 function orgStep(){for(let i=orgs.length;i--;){const q=orgs[i];
   if(q.st===0){if(++q.n%8===0)shake=max(shake,2);if(q.n>=72){q.st=1;q.n=0;orgSet(q,'.');sfx.slam();for(let x=q.x0;x<=q.x1;x++)puff(x*T+16,11*T+10,5,'#c3d3ea',3,4)}continue}
   if(boss?.st!=='stun')q.n++;if(q.n>=q.life&&!(p.y+p.h>11*T-2&&p.x+p.w>q.x0*T&&p.x<(q.x1+1)*T)){orgSet(q,'#');orgs.splice(i,1);sfx.box();for(let x=q.x0;x<=q.x1;x++)puff(x*T+16,11*T,3,'#fff6dc',2,3)}}}
 function orgDraw(q){const X=q.x0*T,W=(q.x1-q.x0+1)*T,Y=11*T;
- if(q.st===0){const on=q.n%12<7;c.globalAlpha=on?.75:.35;rr(X+2,Y,W-4,3*T,0,'#e8303f');c.globalAlpha=1;for(let i=0;i<W/16;i++)po(i%2?'#1d1233':'#ffc928',X+i*16,Y-6,X+i*16+16,Y-6,X+i*16+16,Y,X+i*16,Y);txt('폐지!',X+W/2,Y+40,22,'#ffffff')}
+ if(q.st===0){if(boss?.st==='fly'){c.globalAlpha=.75;ln('#ff3b4f',2,boss.x+96,boss.y+22,X+W/2,Y-6);c.globalAlpha=1}const on=q.n%12<7;c.globalAlpha=on?.75:.35;rr(X+2,Y,W-4,3*T,0,'#e8303f');c.globalAlpha=1;for(let i=0;i<W/16;i++)po(i%2?'#1d1233':'#ffc928',X+i*16,Y-6,X+i*16+16,Y-6,X+i*16+16,Y,X+i*16,Y);txt('폐지!',X+W/2,Y+40,22,'#ffffff')}
  else{c.globalAlpha=.8;for(let i=0;i<W/16;i+=2){rr(X+i*16+2,Y,10,3,0,'#ff5a6f');rr(X+i*16+2,Y+3*T-4,10,3,0,'#ff5a6f')}c.globalAlpha=1;if(q.n>q.life-50&&q.n%10<5)rr(X,Y,W,4,0,'#c3d3ea');txt('공석',X+W/2,Y+46,16,'#ffb0b8')}}
 const PH=84,PW2=27,WB=66; // 서류탑 높이, 폭의 절반, 쓰러지기 전 흔들리는 프레임
 const scatter=(x,y)=>{puff(x,y,16,'#fff6dc',6,5);puff(x,y+20,8,'#ffd23a',4,3)};
@@ -801,10 +834,20 @@ function taskStep(){ // 일감: st 0 날아오는 중, 1 바닥, 2 되돌아가�
 }
 function joy(n,snd){ // 만나서 마주 보고 폴짝폴짝: 작게, 작게, 크게(사용자 요청, 2026-12-25). 결과 화면에서도 계속 뛴다
  const q=princess,Y=11*T-62,k=n%36,v=floor(n/36)%3===2?-8:-6;if(n){if(k===0&&p.g){p.vy=v;if(snd)sfx.jump();puff(p.x+9,p.y+28,4,'#fff6dc',1.5,3)}if(k===4&&q.y>=Y){q.vy=v;puff(q.x,q.y+62,4,'#fff6dc',1.5,3)}}q.vy+=.5;q.y=min(Y,q.y+q.vy);if(q.y>=Y)q.vy=0}
-function endStep(){endT++;sunny=min(1,sunny+.006);p.vy=min(p.vy+.5,9);const tx=princess.x-46;p.vx=abs(tx-p.x)>3?sign(tx-p.x)*1.5:0;p.run+=abs(p.vx)*.075;p.f=1;p.open=0;const r=move(p);p.g=r.down?1:0;if(r.down)p.vy=0;
+/* 엔딩 앨범: 사진 네 장이 한 장씩 떨어지고 문구가 뜬다. 한 번 누르면 전부 보이고, 다시 누르면 결과 화면으로. 그림을 못 받으면 건너뛴다 */
+const EA=[1,2,3,4].map(i=>'art/ending'+i+'.webp'),EALT=['회사를 뛰쳐나오는 둘','편의점에서 먹는 컵라면','오락실','한강 벤치'];let EI=null;
+const albumLoad=()=>EI??=EA.map((q,i)=>{const m=new Image();m.src=q;m.alt=EALT[i];return m});
+function album(done){
+ const I=albumLoad();if(!I.every(m=>m.complete&&m.naturalWidth))return done();
+ const A=document.createElement('div'),D=document.createElement('div');A.id='album';I.forEach((m,i)=>{m.className='';m.style.setProperty('--r',[-2,1.5,1.2,-1.5][i]+'deg');D.append(m)});A.append(D);
+ A.insertAdjacentHTML('beforeend','<b>오늘도 무사히 퇴근!</b><small>누르면 결과를 볼 수 있어요</small>');document.body.append(A);
+ let n=0,t0=0;const fin=()=>{I.forEach(m=>m.classList.add('on'));A.classList.add('fin');n=9;t0=Date.now()},next=()=>{if(!A.isConnected||n>4)return;if(n===4){fin();sfx.win();return}I[n++].classList.add('on');sfx.box();setTimeout(next,n===4?1300:950)};
+ const go=e=>{if(e.type==='keydown'&&!/^(Enter| |Escape|ArrowUp|z|x)$/i.test(e.key))return;e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;if(n<9)return fin();if(Date.now()-t0<350)return;removeEventListener('keydown',go,true);A.remove();done()};
+ A.addEventListener('click',go);addEventListener('keydown',go,true);setTimeout(next,500)}
+function endStep(){albumLoad();endT++;sunny=min(1,sunny+.006);p.vy=min(p.vy+.5,9);const tx=princess.x-46;p.vx=abs(tx-p.x)>3?sign(tx-p.x)*1.5:0;p.run+=abs(p.vx)*.075;p.f=1;p.open=0;const r=move(p);p.g=r.down?1:0;if(r.down)p.vy=0;
  joy(endT>70&&abs(tx-p.x)<=3?endT:0,1)
 if(endT%9===0)puff(cam+random()*vw,40+random()*120,2,['#ffc928','#e8483f','#fff6dc','#5fb59b'][endT%4],2,5);
- if(endT===300)netSync();if(endT===380){mode='end';save.done=1;store();show()}cam+=(clamp(p.x-vw*.5,0,L.W*T-vw)-cam)*.06}
+ if(endT===300)netSync();if(endT===380){mode='end';save.done=1;store();album(show)}cam+=(clamp(p.x-vw*.5,0,L.W*T-vw)-cam)*.06}
 function princessStep(){const q=princess;if(!q||!q.free||endT)return;const D=desk();if(p.x>q.x-118&&p.g){endT=1;sfx.win();puff(q.x,q.y+30,24,'#ffc928',6,6);if(D)for(const o of[-50,0,50])puff(q.x+o,q.y+20,16,o?'#ffffff':'#fff6dc',7,7); // 서류가 흩날리며 책상이 사라진다
  const n=Object.values(got).filter(v=>v==='S').length;const V=sv();V.suns[ix()]=max(V.suns[ix()]||0,n);store()}}
 
@@ -1224,10 +1267,10 @@ function scene(){
   for(const e of L.en)if(!e.pp&&e.x+e.w>x-20&&e.x<x+88)foe(e)} // 몬스터는 늘 엘리베이터보다 앞에(문과 벽을 덧그릴 때 잘려 보인다는 사용자 의견, 2026-12-25)
  for(const q of parts){c.globalAlpha=clamp(q.a,0,1);ci(q.x,q.y,q.r,q.col)}c.globalAlpha=1;
  const urg=one('urgent');if(urg){ // V3(Codex): 보스 착지 충격파 → 양쪽으로 날아가는 "긴급 업무" 메일. 충돌 영역(18×18)·속도·피해는 그대로
-  if(boss&&boss.st==='slam'&&bi().ai==='stamp'){const X=boss.x+56,Y=11*T;rr(X-56,Y-6,112,6,0,'#fb2043'); // 내려찍기 예고: 바닥 붉은 띠, 양쪽 화살표, 말풍선
+  if(boss&&boss.st==='slam'&&bi().ai==='stamp'){const X=boss.x+56,Y=11*T;for(let i=0;i<14;i++)rr(X-56+i*8,Y-6,8,6,0,i%2?'#fff8ee':'#e5233f'); // 내려찍기 예고: 바닥 붉은 띠, 양쪽 화살표, 말풍선
    for(const s of[-1,1]){c.save();c.translate(X+s*(63+floor(t/5)%3*3),Y-12);c.scale(s,1);for(const j of[0,14]){po('#331536',j,-12,j+8,-12,j+20,0,j+8,12,j,12,j+10,0);po('#ff2547',j+4,-10,j+8,-10,j+18,0,j+8,10,j+4,10,j+13,0)}c.restore()}
-   rr(X-61,Y-46,122,28,6,'#a30c31');txt(bs().rain?'전원 야근!':'긴급 업무!',X,Y-26,18,'#ffffff')}
-  for(const w of waves){c.save();c.translate(Math.round(w.x/2)*2,w.y);c.scale(sign(w.v),1);rr(-32,-10,21,4,0,'#ff1d4d');rr(-24,-4,15,2,0,'#ffeb89');c.imageSmoothingEnabled=false;c.drawImage(urg,-16,-32,32,32);c.restore()}}
+   c.save();c.translate(X,Y-34);c.rotate(-.05);rr(-58,-17,116,34,0,'#241a2e');rr(-56,-15,112,30,0,'#fff8ee');c.strokeStyle='#e5233f';c.lineWidth=2;c.strokeRect(-52,-11,104,22);label(bs().rain?'전원 야근!':'긴급 업무!',0,6,17,'#d01c38','center');c.restore()}
+  for(const w of waves){c.save();c.translate(Math.round(w.x/2)*2,w.y);c.scale(sign(w.v),1);for(const[x,y,q]of[[-28,-14,0],[-42,-5,9],[-55,-16,17]]){const u=y+Math.round(sin(t*.35+q)*2)*2;rr(x-6,u-5,12,12,0,'#241a2e');rr(x-4,u-3,8,8,0,'#fff8ee');rr(x-4,u-3,8,2,0,'#e5233f')}c.imageSmoothingEnabled=false;c.drawImage(urg,-16,-32,32,32);c.restore()}}
  for(const q of pops)txt(q.s,q.x,q.y,16,'#ffe28a');
  if(p.open){rr(p.x-8,p.y-48,34,5,2.5,'#1d1233');rr(p.x-7,p.y-47,32*p.gl/GL(),3,1.5,'#ffc928')}
  if(endT>60){const x=princess.x,y=princess.y-30;c.font='15px Galmuri11,sans-serif';{const w=max(60,c.measureText(tx('bubble')).width+24);rr(x-17-w/2,y-32,w,30,10,'#fff6dc')};po('#fff6dc',x-8,y-4,x+6,y-4,x,y+6);label(tx('bubble'),x-17,y-12,15,'#8a2638','center')}
@@ -1265,7 +1308,8 @@ const lt=(s,x,y,z,f,al='center')=>{c.font=z+'px Galmuri11,sans-serif';c.textAlig
 function slides(){const[a,b]=L.arena,m=(a+b)/2,x=m-140,y=118,w=280,h=148,B=boss,st=B?.st,al=st==='aim'||st==='slam',S=bs(),sr=S.ai==='senior',N=S.hp,hp=B?B.hp:beat?0:N;
  if(x>cam+vw||x+w<cam)return;c.globalAlpha=.1;po('#ffffff',m-5,20,m+5,20,x+w,y,x,y);c.globalAlpha=1;rr(m-16,8,32,14,3,'#3a3548');ci(m,22,4,'#e6fbff');
  rr(x-10,y-12,w+20,12,3,'#3a3548');rr(x-5,y-2,w+10,h+7,0,'#1d1a28');const bg=al?(t%16<8?'#e8303f':'#c01f30'):st==='stun'?'#2f9d8a':st==='hit'?'#3a3f5c':'#f4f1e6';rr(x,y,w,h,0,bg);ln('#3a3548',2,m,y+h+5,m,y+h+16);ci(m,y+h+18,3,'#c9933f');
- if(al){lt(sr?'지나갈게~':S.rain?'전원 야근!':'긴급 업무!',m,y+84,44,'#fff6dc');lt(sr?'뛰어넘으세요':S.pile&&piles.some(q=>q.st===1)?'서류탑으로 유인해요!':S.org&&orgs.some(q=>q.st===1)?'없앤 자리로 유인!':'피하세요',m,y+118,22,'#ffd0c8')}
+ if(al&&S.org){lt(orgs.length?'어? 잠깐만…':'내 자리는 여기!',m,y+80,33,'#fff6dc');lt(orgs.length?'본인 자리도 없애는 중':'조금만 기다리세요',m,y+114,22,'#ffd0c8')}
+ else if(al){lt(sr?'지나갈게~':S.rain?'전원 야근!':'긴급 업무!',m,y+84,44,'#fff6dc');lt(sr?'뛰어넘으세요':S.pile&&piles.some(q=>q.st===1)?'서류탑으로 유인해요!':'피하세요',m,y+118,22,'#ffd0c8')}
  else if(st==='stun'){lt(sr?'휴식 시간':'질문 시간',m,y+62,44,'#fff6dc');lt('지금 머리를 밟아요!',m,y+94,22,'#d8fff4');const q=sin(t*.2)*3;po('#ffe14a',m-14,y+108+q,m+14,y+108+q,m,y+128+q)}
  else if(st==='hit'||st==='die'){lt(st==='die'?'발표 끝!':'실적 하락!',m,y+40,33,'#ff9aa5');ln('#ff5a6f',6,x+36,y+60,x+96,y+74,x+130,y+68,x+190,y+116,x+240,y+128);po('#ff5a6f',x+230,y+134,x+252,y+132,x+244,y+114)}
  else if(!B&&beat){const r=FL.length-1-fl;if(r){lt('회의 끝!',m,y+68,44,'#2f9d8a');lt(`퇴근까지 ${r}층`,m,y+112,33,'#3b1d3a')}else lt('오늘은 퇴근!',m,y+84,44,'#2f9d8a')} // 퇴근은 마지막 층에서만(사용자 의견, 2026-12-22)
@@ -1474,7 +1518,7 @@ const start=d=>{if(d&&d.stage!=null&&d.on){load(d.stage);coins=d.coins|0;cpI=d.c
  idb('readonly',o=>o.getAllKeys()).then(async ks=>{for(const k of ks)await setImg(k,await idb('readonly',o=>o.get(k))).catch(()=>{});if(ks.length)fresh()}).catch(()=>{})};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({on:mode==='play'||mode==='pause'||mode==='over',stage:fl,coins,cp:cpI,got}));
 hot?.ready?hot.ready(start):start(hot?.data);
-window.__dev={bump,FL,BOSS,mvAt,play,tick,draw,key,pick,ART,press:v=>press(v),buf:()=>{jBuf=8},get s(){return{mode,p,boss,hearts,coins,L,got,cam,t,endT,princess,clearT,bolts,crumb,waves,shots,tasks,piles,orgs,items,run,beat,frames,cpF,tOut}},set(o){if(o.frames!=null)frames=o.frames;if(o.p)p=o.p;if(o.t!=null)t=o.t;if(o.hearts)hearts=o.hearts;if(o.mode)mode=o.mode;if(o.cr)crumb=o.cr;if(o.cp!=null)cpI=o.cp}};
+window.__dev={bump,FL,BOSS,ORG,mvAt,play,tick,draw,key,pick,ART,press:v=>press(v),buf:()=>{jBuf=8},get s(){return{mode,p,boss,hearts,coins,L,got,cam,t,endT,princess,clearT,bolts,crumb,waves,shots,tasks,piles,orgs,items,run,beat,frames,cpF,tOut}},set(o){if(o.frames!=null)frames=o.frames;if(o.p)p=o.p;if(o.t!=null)t=o.t;if(o.hearts)hearts=o.hearts;if(o.mode)mode=o.mode;if(o.cr)crumb=o.cr;if(o.cp!=null)cpI=o.cp}};
 }
 </script>
 </body>
