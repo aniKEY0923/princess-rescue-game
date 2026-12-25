@@ -16,7 +16,12 @@
 #album img,#album canvas{position:absolute;inset:0;width:100%;height:100%}#album canvas{image-rendering:pixelated}
 @keyframes kb0{from{transform:scale(1.16)}}@keyframes kb1{from{transform:scale(1.1) translateX(4%)}}@keyframes kb2{from{transform:scale(1.22) translate(7%,-3%)}}@keyframes kb3{from{transform:scale(1.2) translateY(7%)}}
 #album.fin .ph{transform:translate(calc(var(--S)*var(--x)),calc(var(--S)*var(--y))) rotate(var(--r)) scale(.465);box-shadow:0 0 0 12px #fff6dc,0 14px 0 12px #0d0820}
-#album b{font-size:clamp(24px,4.6vh,40px);line-height:1.3;font-weight:400;color:#ffe28a;opacity:0;transform:translateY(12px);transition:opacity .7s,transform .7s cubic-bezier(.2,.8,.3,1)}#album.say b{opacity:1;transform:none}
+#album b{font-size:clamp(24px,4.6vh,40px);line-height:1.3;font-weight:400;color:#ffe28a;white-space:pre;transition:opacity .25s}
+#album b span{display:inline-block;opacity:0}#album.say b span{opacity:1;animation:ltr .5s calc(var(--i)*var(--d,.2s)) cubic-bezier(.3,1.5,.5,1) both,wav 2.2s calc(var(--d,.2s)*9 + .9s + var(--i)*.09s) ease-in-out infinite} /* 한 글자씩 튀어나오고 물결친다(사용자 요청, 2026-12-26) */
+#album.say b .go2{animation-name:ltr2,wav}
+@keyframes ltr{from{opacity:0;transform:translateY(-34px) scale(1.5) rotate(-14deg)}40%{opacity:1}55%{transform:translateY(4px) scale(1.12,.86)}}
+@keyframes ltr2{from{opacity:0;transform:scale(3.2) rotate(12deg);color:#fff}35%{opacity:1}55%{transform:scale(.86);color:#fff}80%{transform:scale(1.14)}}
+@keyframes wav{0%,30%,100%{transform:none}14%{transform:translateY(-7px)}}
 #album .ft{display:flex;flex-direction:column;align-items:center;gap:14px;opacity:0;visibility:hidden}#album.fin .ft{opacity:1;visibility:visible;transition:opacity .6s .8s}#album small{font-size:14px;color:#cfc3ee}
 #album .ft button,#egb{min-height:52px;padding:8px 30px;border:3px solid #fff0b0;border-radius:6px;background:var(--sun);color:#3b1d05;font:22px/1.4 Galmuri11,sans-serif;box-shadow:0 4px 0 #150b28;cursor:pointer}
 #album.fin .ph{cursor:zoom-in}#album.zoom .ph:not(.big){opacity:.18}#album.zoom b,#album.zoom .ft{opacity:0;visibility:hidden;transition:opacity .25s}#album.fin .ph.big{transform:none;z-index:5;cursor:zoom-out;box-shadow:0 0 0 6px #fff6dc,0 8px 0 6px #0d0820;transition:transform .4s cubic-bezier(.2,.8,.3,1),box-shadow .4s,z-index 0s} /* 앨범 그림을 누르면 크게(사용자 요청, 2026-12-26) */
@@ -914,9 +919,10 @@ let ALB=null;
 function album(done){
  const I=albumLoad(),A=document.createElement('div'),D=document.createElement('div'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;A.id='album';D.className='pics';
  const P=I.map((m,i)=>{const f=document.createElement('div'),w=document.createElement('div'),x=document.createElement('canvas');f.className='ph k'+i;x.width=x.height=128;for(const[k,v]of[['--x',i%2?.257:-.257],['--y',i>1?.257:-.257],['--k',(i-1.5)*.55],['--r',[-2,1.5,1.2,-1.5][i]+'deg']])f.style.setProperty(k,v);w.append(m,x);f.append(w);D.append(f);return{f,x:x.getContext('2d')}});
- A.append(D);A.insertAdjacentHTML('beforeend','<b>오늘도 무사히 퇴근!</b><div class="ft"><small>그림을 누르면 크게 볼 수 있어요</small><button>결과 보기</button></div><i></i>');document.body.append(A);ALB=A;setTimeout(()=>A.querySelector('i').remove(),700);
+ A.append(D);A.insertAdjacentHTML('beforeend','<b aria-label="오늘도 무사히 퇴근!"></b><div class="ft"><small>그림을 누르면 크게 볼 수 있어요</small><button>결과 보기</button></div><i></i>');document.body.append(A);ALB=A;setTimeout(()=>A.querySelector('i').remove(),700);{let n=0;A.querySelector('b').innerHTML=[...'오늘도 무사히 퇴근!'].map(q=>q===' '?q:`<span aria-hidden="true" class="${n>5?'go2':''}" style="--i:${n++}">${q}</span>`).join('')} // 앞 여섯 글자는 톡톡, "퇴근!"은 도장처럼 쾅
+ 
  const snd=ac&&ac.state==='running',t0=performance.now();let n=0,t1=0;endMute();if(snd){EG=eOut();const s=ac.currentTime+.02;endSong(s,EG);EO=s+EB*6.5;EN=0}
- const fin=cut=>{t1=performance.now();P.forEach(q=>q.f.classList.add('on'));n=4;A.style.backgroundColor='#1a1230';A.classList.add('say','fin');if(cut&&snd){endMute();EG=eOut();const s=ac.currentTime+.03;endFinale(s,EG);EO=s+EB*1.5;EN=0}},
+ const fin=cut=>{t1=performance.now();P.forEach(q=>q.f.classList.add('on'));n=4;A.style.backgroundColor='#1a1230';if(cut&&!A.classList.contains('say'))A.style.setProperty('--d','.07s');A.classList.add('say','fin');if(cut&&snd){endMute();EG=eOut();const s=ac.currentTime+.03;endFinale(s,EG);EO=s+EB*1.5;EN=0}},
   go=now=>{if(ALB!==A)return;const t=max(0,(now-t0)/1000);while(n<4&&!t1&&t>=n*EB){P[n].f.classList.add('on');A.style.backgroundColor=['#8a3350','#33285f','#43156b','#0f1c4d'][n];n++}if(t>=EB*4)A.classList.add('say');if(!t1&&t>=EB*5)fin();if(!calm)P.forEach((q,i)=>{if(i<n&&(t1||i>=n-2))eFx(i,q.x,t)});requestAnimationFrame(go)};
  const leave=()=>{removeEventListener('keydown',tap,true);ALB=null;A.classList.add('out');setTimeout(()=>A.remove(),400);done()},
   zoom=f=>{const b=D.querySelector('.big');b?.classList.remove('big');if(!b&&f)f.classList.add('big');A.classList.toggle('zoom',!b&&!!f);if(b||f)sfx.open()},
