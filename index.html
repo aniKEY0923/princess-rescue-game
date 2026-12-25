@@ -294,6 +294,9 @@ const ROLL=[[523,659,784,1047],[698,880,1047,1397],[784,988,1175,1568]],
  chord=(s,out)=>{[1047,1319,1568,2093].forEach((f,i)=>tone(f,s,.5,i<3?'triangle':'square',i<3?.15:.035,0,out));tone(131,s,.35,'triangle',.3,0,out)},
  roll=(from=0,wait=0)=>{if(!ac||ac.state!=='running')return()=>{};const g=ac.createGain(),s=ac.currentTime+wait+.02;g.connect(master);let n=0;
   for(const q of ROLL.slice(from)){tone(q[0]/4,s+n*.1,.3,'triangle',.24,0,g);q.forEach((f,i)=>tone(f,s+(n+i)*.1,.13,'square',i?.055:.085,0,g));n+=4}chord(s+n*.1,g);return()=>g.disconnect()};
+/* 엘리베이터 표시판 소리: 전에 쓰던 "또르르르 띵"(카드와 같은 소리라 이상하다는 사용자 의견, 2026-12-25). 전에는 항목 사이가 끊겨 박자가 애매했으니 0.05초마다 고르게 울린다 */
+const ding=(s,out)=>[1319,1760].forEach((f,i)=>tone(f,s+i*.1,.18,'triangle',.22,0,out)),
+ lift=()=>{if(!ac||ac.state!=='running')return()=>{};const g=ac.createGain(),s=ac.currentTime+.02;g.connect(master);for(let i=0;i<24;i++)tone(700+i*21,s+i*.05,.04,'square',.06,0,g);ding(s+1.2,g);return()=>g.disconnect()};
 let rollOff=null;
 const sfx={bell:j=>{if(!ac)return;const n=ac.currentTime;for(const[a,v]of[[0,1],[.17,.8]])for(const[k,g,d]of[[1,.2,1.3],[2,.07,.9],[2.76,.1,.6],[5.4,.05,.22]])tone(1245*k,n+a,d,'sine',g*v);if(j)[523,659,784,1047,1319].forEach((f,i)=>tone(f,n+.42+i*.1,.12,'square',.07))},jump:()=>tone(300,0,.16,'square',.07,620),coin:()=>seq([988,1319],.06,'square',.06),stomp:()=>tone(260,0,.14,'triangle',.3,70),hurt:()=>tone(330,0,.35,'sawtooth',.12,80),box:()=>tone(170,0,.1,'square',.1,120),candy:()=>seq([523,659,784,1047],.07,'triangle',.2),sun:()=>seq([659,880,1109,1319,1760],.07,'triangle',.18),spring:()=>tone(180,0,.3,'triangle',.25,900),cp:()=>seq([587,880],.1,'triangle',.2),zap:()=>tone(1400,0,.2,'sawtooth',.07,90),slam:()=>tone(120,0,.4,'sawtooth',.25,35),win:()=>seq([523,659,784,1047,988,1047,1319],.12,'square',.08),open:()=>tone(700,0,.1,'triangle',.08,420)};
 const songs=[ // [코드 진행(반음), 멜로디(반음, null=쉼)]
@@ -303,16 +306,25 @@ const songs=[ // [코드 진행(반음), 멜로디(반음, null=쉼)]
  [[0,4,5,7],[7,null,12,null,16,null,14,12, 11,null,16,null,19,null,16,null, 17,null,16,14,12,null,9,null, 11,null,14,null,19,null,null,null]],
  [[0,5,7,0],[12,12,16,19,24,null,19,16, 17,17,21,24,29,null,24,21, 19,19,23,26,31,null,26,23, 24,19,16,19,24,null,24,null]], // 다섯 번째는 점심시간(피버)
  [[-3,5,-5,0],[12,null,9,null,16,null,14,12, 9,null,12,null,17,null,16,null, 14,null,11,null,19,null,17,14, 16,null,12,7,null,null,11,null]],
- [[-3,5,0,-5],[9,null,12,16,null,14,12,null, 9,null,12,17,null,16,14,12, 16,null,12,7,null,12,16,null, 14,null,11,14,19,null,null,null]], // 일곱 번째와 여덟 번째는 첫 화면 곡(번갈아 이어진다, 사용자 아이디어 2026-12-22)
- [[5,7,4,-3],[21,null,17,null,21,null,24,null, 23,null,19,null,23,null,26,null, 23,null,19,16,null,19,23,null, 21,null,null,16,21,null,null,null]],
- [[-3,-3,-2,-4],[9,null,null,null,15,null,14,null, 9,null,null,null,8,null,null,null, 10,null,null,null,16,null,15,null, 8,null,11,null,14,null,17,null]], // 아홉 번째와 열 번째는 보스전(사용자 요청 2026-12-22: 좀 무섭게). 반음과 셋온음으로 불안하게
+ [[-3,-3,-2,-4],[9,null,null,null,15,null,14,null, 9,null,null,null,8,null,null,null, 10,null,null,null,16,null,15,null, 8,null,11,null,14,null,17,null]], // 일곱 번째와 여덟 번째는 보스전(사용자 요청 2026-12-22: 좀 무섭게). 반음과 셋온음으로 불안하게
  [[-3,-3,-2,-4],[21,null,20,null,21,null,15,null, 16,null,15,null,16,null,9,null, 22,null,21,null,22,null,16,null, 20,17,14,11,20,17,14,11]]];let song=-1;const BB=[0,0,12,0,1,0,12,6];
+/* 첫 화면 곡: 야근하는 밤의 느긋한 재즈. 층 음악과 음표는 달라도 조, 악기, 반주가 같아 빠르기만 다른 같은 곡처럼 들린다는 사용자 의견(2026-12-25)으로
+ 내림마장조, 흔들리는 박자(스윙), 전자 피아노 같은 화음, 둥근 멜로디로 따로 만들었다. [베이스, 화음 세 음] 여덟 마디, 멜로디 64칸 */
+const TC=[[-9,7,10,14],[-12,3,7,10],[-7,0,3,8],[-14,2,5,8],[-4,0,3,7],[-5,2,5,10],[-7,0,3,8],[-14,2,5,8]],
+ TM=[10,,,14,,15,,, 19,,17,15,,12,,, 15,,,12,,8,,, 14,,12,10,,8,,, 12,,,15,,19,,, 17,,14,10,,,,, 8,,12,15,,17,,15, 14,,,,17,,10,,];
+function titleNote(n,s,d){
+ const i=n%64,k=i%8,[b,...ch]=TC[i>>3],hz=q=>261.6*2**(q/12),at=s+(k%2?d*.24:0),m=TM[i]; // 홀수 칸을 조금 늦춰 흔들리는 박자
+ if(k===0||k===3||k===4||k===7)tone(hz(b+(k===3||k===4?7:0)),at,d*(k%4?1:1.7),'triangle',k%4===3?.1:.17);
+ if(k===2||k===5)for(const q of ch){tone(hz(q),at,d*2.4,'sine',.05);tone(hz(q+12),at,d*1.2,'sine',.012)}
+ if(m!=null){tone(hz(m),at,d*2.6,'triangle',.1);tone(hz(m+12),at,d*1.1,'sine',.03)}
+}
 function music(){
  const ti=mode==='title';if(!ac||ac.state!=='running'||mode!=='play'&&!ti||clearT&&!ti)return;const bo=!ti&&boss;if(bo&&bo.st==='die')return; // 보스가 쓰러지는 동안은 음악이 멎는다
- const fv=!ti&&p?.fv>0,bpm=ti?118:bo?(bo.hp<2?172:bs().ph?156:144):fv?176:[132,104,150,124,140][stage],d=30/bpm,sg=ti?6:bo?8:fv?4:stage===4?5:stage;if(sg!==song){song=sg;noteI=0} // 곡이 바뀌면 처음부터
+ const fv=!ti&&p?.fv>0,bpm=ti?96:bo?(bo.hp<2?172:bs().ph?156:144):fv?176:[132,104,150,124,140][stage],d=30/bpm,sg=ti?9:bo?6:fv?4:stage===4?5:stage;if(sg!==song){song=sg;noteI=0} // 곡이 바뀌면 처음부터
  if(nextNote<ac.currentTime)nextNote=ac.currentTime+.05;
  while(nextNote<ac.currentTime+.18){
-  const[ch,me]=songs[(ti||bo)&&noteI%64>31?sg+1:sg],i=noteI%32,b=ch[floor(i/8)],hz=n=>261.6*2**(n/12);
+  if(ti){titleNote(noteI++,nextNote,d);nextNote+=d;continue}
+  const[ch,me]=songs[bo&&noteI%64>31?sg+1:sg],i=noteI%32,b=ch[floor(i/8)],hz=n=>261.6*2**(n/12);
   if(bo){tone(hz(b-12+BB[i%8]),nextNote,d*.9,'sawtooth',.05);if(i%4===0)tone(150,nextNote,.12,'triangle',.3,45);if(i%8===4)tone(2400,nextNote,.05,'square',.014,900)} // 쉬지 않고 두드리는 낮은 베이스와 북
   else if(i%2===0)tone(hz(b-12+(i%4?7:0)),nextNote,d*1.5,'triangle',.15);
   if(me[i]!=null&&(noteI%64<56||i%2===0))tone(hz(me[i]),nextNote,d*1.4,'square',.03);
@@ -593,7 +605,7 @@ function step(){
  for(const m of L.mv){const[nx,ny]=mvAt(m,t),wrap=m.lp&&m.x!=null&&(m.d<0?nx>m.x:nx<m.x);m.dx=wrap?0:nx-(m.x??nx);m.dy=ny-(m.y??ny);m.x=nx;m.y=ny;if(wrap&&p.on===m)p.on=null}
  if(endT){endStep();return}
  if(clearT){clearT++;gateStep();p.vx=1.6;p.vy=min(p.vy+.5,9);p.run+=.2;p.f=1;if(move(p).down)p.vy=0;{const q=L.gate.x+39;if(p.x>q){p.x=q;p.vx=0}}
-  if(clearT===2)jBuf=0;if(clearT===C0)rollOff=roll();if(jBuf>0&&clearT>C0&&clearT<CE){clearT=CE;rollOff?.();if(ac)chord(ac.currentTime)} // 점프를 누르면 바로 끝까지
+  if(clearT===2)jBuf=0;if(clearT===C0)rollOff=lift();if(jBuf>0&&clearT>C0&&clearT<CE){clearT=CE;rollOff?.();if(ac)ding(ac.currentTime)} // 점프를 누르면 바로 끝까지
    if(clearT===CE){const x=L.gate.x+34,y=L.gate.y-134;shake=5;for(const q of[-1,1])puff(x+q*40,y,8,'#ffc928',3,4)}jBuf=0;
   if(clearT===CE+55){mode='clear';show()}return}
  if(L.gate&&!L.wall||!beat&&boss?.st!=='die'){frames++;if(frames%60===0){const q=left();if(q>0&&q<=10)tone(880,0,.05,'square',.05);if(frames>=L.lim*60){timeUp();return}}}
@@ -874,7 +886,11 @@ const SPR={
  coffee:['................','.....s...s......','......s...s.....','.....s...s......','................','..kkkkkkkkkk....','..kbbbbbbbbk....','..kwwwwwwwwkkk..','..kwwrwwrwwk.k..','..kwrrrrrrwk.k..','..kwrrrrrrwkkk..','..kwwrrrrwwk....','..kwwwrrwwwk....','...kwwwwwwk.....','...kkkkkkkk.....','................'],
  ramen:['..........t.....','.........t..t...','..ll....t..t....','..llll.t..t.....','...llllyyy......','.kkkkkkkkkkkkk..','.kyyyyyyyyyyyk..','..krrrrrrrrrk...','..krrrrrrrrrk...','..kyyyyyyyyyk...','..kyyyyyyyyyk...','..krrrrrrrrrk...','...krrrrrrrk....','...krrrrrrrk....','...kkkkkkkkk....','................'],
  drink:['................','.....kkkkkk.....','....kmmmmmmk....','....knnnnnnk....','....knnnyynk....','....knnyynnk....','....knyyynnk....','....kyyyyynk....','....knnyyynk....','....knnyynnk....','....knyynnnk....','....knynnnnk....','....knnnnnnk....','....kmmmmmmk....','.....kkkkkk.....','................']};
-const pix=(n,x,y)=>{const im=one('item_'+n);if(im){blit(im,'item',x,y,32);return}const a=SPR[n];for(let j=0;j<16;j++)for(let i=0;i<16;i++){const q=a[j][i];if(q!=='.'){c.fillStyle=PAL[q];c.fillRect(x-16+i*2,y-32+j*2,2.05,2.05)}}}; // x 중앙, y 아래
+/* 먹으면 좋은 것은 외곽선이 은은하게 빛난다(몬스터와 헷갈린다는 플레이 의견, 2026-12-25). 그림의 실루엣을 크림색·금색으로 만들어 뒤에 깐다 */
+const GLOW=new Map(),shine=(im,x,y,h)=>{let S=GLOW.get(im);if(!S){S=['#fff6dc','#ffc928'].map(f=>{const e=document.createElement('canvas');e.width=im.width;e.height=im.height;const q=e.getContext('2d');q.drawImage(im,0,0);q.globalCompositeOperation='source-in';q.fillStyle=f;q.fillRect(0,0,e.width,e.height);return e});GLOW.set(im,S)}
+ const a=c.globalAlpha,k=.5+.5*sin(t*.09),u=h/im.height;c.globalAlpha=a*(.15+.4*k);for(const[i,j]of[[-2,0],[2,0],[0,-2],[0,2],[-1,-1],[1,-1],[-1,1],[1,1]])blit(S[1],'item',x+i*u,y+j*u,h);
+ c.globalAlpha=a*(.7+.3*k);for(const[i,j]of[[-1,0],[1,0],[0,-1],[0,1]])blit(S[0],'item',x+i*u,y+j*u,h);c.globalAlpha=a};
+const pix=(n,x,y)=>{const im=one('item_'+n);if(im){shine(im,x,y,small(im)?im.height*PX:32);blit(im,'item',x,y,32);return}const a=SPR[n];for(let j=0;j<16;j++)for(let i=0;i<16;i++){const q=a[j][i];if(q!=='.'){c.fillStyle=PAL[q];c.fillRect(x-16+i*2,y-32+j*2,2.05,2.05)}}}; // x 중앙, y 아래
 /* 엔딩의 웃는 눈(^ ^, 사용자 요청, 2026-12-25): 기본 도트 그림의 눈 자리만 고쳐 그린다. 대기·달리기·점프·구출 그림 모두 얼굴 위치가 같고, 32도트 높이 그림은 8도트 아래다. 기기에서 바꾼 그림은 그대로 */
 const GLAD=new Map(),glad=(im,g)=>{if(!im||im.width!==24||!Object.values(ART).includes(im))return im;let q=GLAD.get(im);if(q)return q;
  q=document.createElement('canvas');q.width=24;q.height=im.height;const x=q.getContext('2d'),d=im.height-24,px=(f,...a)=>{x.fillStyle=f;for(let i=0;i<a.length;i+=2)x.fillRect(a[i],a[i+1]+d,1,1)};x.drawImage(im,0,0);
@@ -1013,10 +1029,9 @@ function room(R,n,S,G,rep){
    if(R==='exec'||P){for(const q of[48,136])for(let y=0;y<h*(q===48?.34:.24);y+=7)rr(x+q,wt+y,q===48?80:78,4.5,0,y%14?'#a52a3a':'#8f1f30');}
    else if(hash(i+3)>.4)for(let y=0;y<h*.35;y+=7)rr(x+48+(i&1)*86,wt+y,80,4.5,0,N?'#4a4a88':'#fff3d8')}
   else{rr(x+42,wt,174.6,h,0,S.wall);const X=x+60,Y=wt+12;
-   if(R==='wc'){c.globalAlpha=.4;for(let y=wt+14;y<wb-6;y+=18)rr(x+42,y,174,1.6,0,S.wd);for(let j=0;j<8;j++)rr(x+46+j*22,wt,1.6,h,0,S.wd);c.globalAlpha=1} // 타일 벽
    if(R==='sleep'&&k===1){rr(X-6,Y-6,146,h-14,3,f3);rr(X-2,Y-2,138,h-22,0,'#1c2358');for(let j=0;j<9;j++)rr(X+6+hash(j+3)*120,Y+4+hash(j+20)*(h-40),2.4,2.4,0,j%3?'#8f96c9':'#ffe9a0');ci(X+34,Y+h*.36,h*.19,'#ffe28a');ci(X+34+h*.09,Y+h*.3,h*.16,'#1c2358');lt('쉿!',X+92,Y+h*.34,30,'#fff6dc');lt('자는 중',X+92,Y+h*.34+24,16,'#8fb0ff')} // 달 포스터
-   else if(R==='wc'&&k===1){rr(X-6,Y-6,146,h-20,3,f3);rr(X-2,Y-2,138,h-28,0,'#3b5a92');c.globalAlpha=.35;for(let j=0;j<3;j++)po('#bfe0ff',X+16+j*44,Y-2,X+30+j*44,Y-2,X+10+j*44,Y+h-30,X-2+j*44,Y+h-30);c.globalAlpha=1} // 긴 거울
-   else if(R==='wc'&&k===0){for(let j=0;j<2;j++){const q=X+8+j*66,cx=q+26,w=j?'#e8607a':'#4f86e0';rr(q-2,Y+4,56,72,4,f3);rr(q,Y+6,52,68,3,'#e6ecff');ci(cx,Y+20,7,w);if(j)po(w,cx-6,Y+29,cx+6,Y+29,cx+15,Y+54,cx-15,Y+54);else rr(cx-9,Y+29,18,25,3,w);rr(cx-7,Y+52,5,16,0,w);rr(cx+2,Y+52,5,16,0,w)}} // 화장실 표지판
+   else if(R==='wc'&&k===1){rr(X+46,Y+8,44,18,1,f3);for(let j=0;j<3;j++)rr(X+49,Y+11+j*5,38,2,0,S.tr)} // 작은 환풍구만. 큰 창은 거울과 겹쳐 보인다는 사용자 의견(2026-12-25)
+   else if(R==='wc'&&k===0){rr(X-8,Y,152,66,2,f3);rr(X-5,Y+3,146,60,1,'#aab4e0');rr(X-5,Y+3,146,5,0,'#2f8a86');['머문 자리도','아름답게'].forEach((q,j)=>lt(q,X+68,Y+31+j*25,22,'#2a2a58'))} // 화장실 하면 떠오르는 안내문
    else if(R==='pantry'&&k===1){for(let j=0;j<3;j++){rr(X+j*46,wt,44,h*.52,2,f2);rr(X+3+j*46,wt+4,38,h*.52-8,1,f1);rr(X+36+j*46,wt+h*.4,3,9,0,gold)}rr(X-4,wt+h*.74,146,5,0,f2);for(let j=0;j<6;j++)rr(X+6+j*23,wt+h*.74-11,11,11,2,M[j%4])}
    else if(R==='mail'&&k===1){rr(X-4,Y-4,140,h-18,2,f3);for(let a=0;a<6;a++)for(let b=0;b<4;b++){const q=(h-28)/4;rr(X+a*22,Y+b*q,19,q-3,0,ink);if(hash(i*7+a*3+b)>.35)rr(X+3+a*22,Y+q-9+b*q,13,5,0,pa)}}
    else if(R==='meeting'&&k===1){rr(X-6,Y-6,146,h-14,2,S.tr);rr(X-2,Y-2,138,h-22,0,pa);ln(M[0],3,X+8,Y+h*.5,X+34,Y+h*.36,X+58,Y+h*.42,X+86,Y+h*.16);for(let j=0;j<3;j++)rr(X+100,Y+8+j*16,28-j*6,4,0,M[1+j]);for(let j=0;j<3;j++)rr(X+96+j*13,Y+h*.46,10,10,0,M[j])}
@@ -1038,7 +1053,7 @@ function room(R,n,S,G,rep){
  const plant=x=>{rr(x+4,G-26,28,26,3,f2);for(let j=-2;j<3;j++){c.save();c.translate(x+18,G-26);c.rotate(j*.42);el(0,-26,7,26,j%2?(N?'#1f5a5e':P?'#3f5a3f':'#4f9a6a'):(N?'#2a7270':P?'#4f6b48':'#6bb87c'));c.restore()}},
  chair=(x,w=24)=>{rr(x,G-58,w,30,5,N?'#34417a':P?'#8f1f30':'#5f8aa0');rr(x+w/2-2,G-30,4,22,0,ink);rr(x+2,G-8,w-4,4,1,ink)},
  mon=(x,y,w=42)=>{rr(x,y,w,28,2,f3);rr(x+3,y+3,w-6,22,0,P?'#3a1c24':S.scr);for(let j=0;j<4;j++)rr(x+7+j*(w-12)/4,y+21-j*4,5,3+j*4,0,P?['#c9933f','#e8483f'][j%2]:N?'#1d4a5a':'#d9f2f2');rr(x+w/2-3,y+28,6,6,0,f3)};
- rep(168,.5,(x,i)=>{const k=floor(hash(i*5+n)*4.99),v=j=>hash(i*31+j);
+ rep(168,.5,(x,i)=>{const k=R==='wc'?((i%6)+6)%6:floor(hash(i*5+n)*4.99),v=j=>hash(i*31+j);
   if(R==='sleep'){
    const bed=(X,y,w,q)=>{rr(X,y,w,6,0,f3);rr(X+3,y-10,w-6,10,2,pa);rr(X+5,y-18,26,10,4,'#d9e0ff');rr(X+34,y-17,w-40,14,5,M[q]);rr(X+34,y-17,w-40,3,1,'#ffffff30');if(v(q)>.4){ci(X+20,y-20,7,'#8f8488');el(X+w*.62,y-15,w*.2,8,M[q])}};
    if(k<2){for(const q of[0,122])rr(x+q,G-118,6,118,0,f1);bed(x+4,G-70,120,i&1);bed(x+4,G-20,120,2+(i&1));for(const q of[96,112])rr(x+q,G-84,3,84,0,S.tr);for(let j=0;j<5;j++)rr(x+96,G-14-j*15,19,3,0,S.tr)} // 이층 침대
@@ -1046,10 +1061,19 @@ function room(R,n,S,G,rep){
    else if(k===3){bed(x+4,G-22,92,1);rr(x,G-52,6,52,1,f1);rr(x+94,G-34,5,34,1,f1);rr(x+108,G-34,28,34,1,f2);rr(x+112,G-26,20,3,0,gold);rr(x+120,G-50,4,16,0,S.tr);po('#ffe28a',x+113,G-50,x+131,G-50,x+127,G-64,x+117,G-64);c.globalAlpha=.16;ci(x+122,G-50,34,'#ffe28a');c.globalAlpha=1} // 침대와 스탠드
    else{rr(x,G-100,72,100,1,f3);for(let a=0;a<3;a++){rr(x+4,G-96+a*32,64,28,0,ink);for(let j=0;j<3;j++)rr(x+8,G-74+a*32-j*7,56-j*4,6,2,M[(a+j)%4])}for(const q of[84,100]){rr(x+q,G-6,12,5,2,M[1]);rr(x+q+6,G-9,6,4,1,pa)}}} // 이불장과 실내화
   else if(R==='wc'){
-   const mir=(X,w)=>{rr(X,G-118,w,48,3,f3);rr(X+4,G-114,w-8,40,0,'#3b5a92');c.globalAlpha=.35;po('#bfe0ff',X+14,G-114,X+28,G-114,X+14,G-74,X+4,G-74,X+4,G-88);c.globalAlpha=1};
-   if(k<2){rr(x-4,G-122,146,8,1,f3);for(let j=0;j<3;j++){const X=x+j*46,u=v(j)>.55;rr(X-3,G-116,6,116,0,f3);rr(X+4,G-112,38,96,1,S.cab);rr(X+8,G-107,30,86,0,'#ffffff12');rr(X+32,G-66,5,8,1,ink);ci(X+34.5,G-74,3,u?'#e8483f':'#7df0a0');if(u){rr(X+14,G-7,7,7,2,ink);rr(X+25,G-7,7,7,2,ink)}}rr(x+137,G-116,6,116,0,f3)} // 칸막이: 빨간 불은 사용 중(발이 보인다)
-   else if(k<4){mir(x+2,122);rr(x-4,G-48,136,8,2,pa);rr(x,G-40,128,18,1,f1);for(let j=0;j<3;j++){const X=x+10+j*42;el(X+14,G-46,15,4,'#8fd8ff');rr(X+12,G-62,4,14,1,S.tr);rr(X+12,G-62,13,4,1,S.tr);rr(X+12,G-22,4,16,0,S.tr)}rr(x+42,G-59,8,11,2,M[2]);rr(x+44,G-63,4,4,0,pa);const q=(t*1.4+i*40)%60;if(q<20)rr(x+33,G-58+q*.55,2,3,0,'#8fd8ff')} // 세면대, 덜 잠긴 물방울
-   else{rr(x+4,G-96,30,34,4,pa);rr(x+9,G-90,20,8,2,ink);rr(x+13,G-64,12,4,1,f3);rr(x+48,G-34,30,34,3,S.cab);rr(x+46,G-38,34,6,2,f3);po(pa,x+54,G-38,x+60,G-46,x+66,G-39,x+72,G-44,x+75,G-38);po('#1d1233',x+94,G,x+107,G-46,x+111,G-46,x+124,G);po('#ffc928',x+97,G-2,x+108,G-43,x+110,G-43,x+121,G-2);rr(x+107,G-30,4,14,0,'#1d1233');rr(x+107,G-12,4,4,0,'#1d1233')}} // 손 건조기, 휴지통, 미끄럼 주의
+   const W='#c3cbee',W2='#9aa3d0',D='#4c5796'; // 도기, 도기 그늘, 칸막이 문
+   if(k<2){rr(x-4,G-124,146,6,0,f3);for(let j=0;j<3;j++){const X=x+j*46,o=j===1-k,u=v(j)>.5;rr(X-3,G-122,6,122,0,'#39427a'); // 칸막이: 문이 바닥에서 떠 있고, 빨간 불은 사용 중
+     if(o){rr(X+3,G-118,40,118,0,'#1a1a3c');rr(X+10,G-58,26,24,2,W);rr(X+10,G-38,26,3,0,W2);rr(X+29,G-54,4,3,0,S.tr);el(X+23,G-28,15,6,W);el(X+23,G-28,10,3,'#39427a');po(W,X+10,G-25,X+36,G-25,X+31,G-8,X+15,G-8);rr(X+13,G-8,20,8,1,W2);rr(X+5,G-74,9,9,2,'#e6ecff');rr(X+5,G-68,7,9,0,'#e6ecff');rr(X+3,G-118,5,100,0,D)} // 열린 칸: 변기와 휴지
+     else{rr(X+3,G-20,40,20,0,'#1a1a3c');rr(X+15,G-14,16,14,1,W2);if(u){rr(X+8,G-7,10,7,2,'#0e0d22');rr(X+27,G-7,10,7,2,'#0e0d22')}rr(X+4,G-116,38,98,0,D);rr(X+4,G-116,38,3,0,'#6673b8');rr(X+31,G-70,6,10,1,f3);ci(X+34,G-76,2.6,u?'#e8483f':'#7df0a0')}}rr(x+135,G-122,6,122,0,'#39427a')}
+   else if(k===2){for(let j=0;j<3;j++){const X=x+4+j*46;rr(X+15,G-104,4,20,0,S.tr);rr(X+12,G-108,10,8,1,'#39427a');rr(X+15,G-106,4,3,0,'#e8483f');rr(X+3,G-86,28,56,8,W);rr(X+7,G-80,20,34,7,W2);rr(X+9,G-78,16,24,6,'#6f79b0');rr(X+1,G-46,32,14,6,W);rr(X+5,G-46,24,4,2,W2);rr(X+14,G-32,6,32,0,S.tr);if(j<2)rr(X+37,G-94,5,64,2,D)}} // 소변기와 칸막이
+   else if(k<5){const a=k===3?x+6:x-1,w=k===3?163:118; // 두 묶음에 걸쳐 길게 이어진 세면대와 통거울(사용자 의견, 2026-12-25)
+    rr(a-(k===3?4:0),G-124,w+4,58,1,f3);rr(a,G-120,w,50,0,'#4a5a98');for(let j=0;j<(k===3?4:3);j++)rr(a+6+j*40,G-106,30,36,0,'#5567a8');rr(a,G-120,w,4,0,'#e6ecff'); // 거울에 맞은편 칸막이가 비친다
+    c.globalAlpha=.3;for(let j=0;j<2;j++)po('#e6ecff',a+28+j*62,G-116,a+40+j*62,G-116,a+22+j*62,G-70,a+10+j*62,G-70);c.globalAlpha=1;
+    rr(a-(k===3?4:0),G-46,w+4,8,1,W);rr(a,G-38,w,12,0,W2);for(let j=0;j<(k===3?4:3);j++){const X=a+4+j*40;el(X+16,G-43,13,3,'#5f6aa6');rr(X+14,G-60,4,14,1,'#e6ecff');rr(X+14,G-60,11,3,1,'#e6ecff');rr(X+14,G-26,4,14,0,S.tr);if(j%2===0){rr(X+32,G-56,7,10,2,M[2]);rr(X+34,G-60,3,4,0,W)}}
+    if(k===3){rr(a,G-26,5,26,0,f3);const q=(t*1.4+i*40)%60;if(q<14)rr(a+27,G-56+q*.7,2,3,0,'#8fd8ff')}
+    else{rr(a+w-5,G-26,5,26,0,f3);rr(x+128,G-104,30,36,2,W);rr(x+133,G-99,20,4,0,W2);rr(x+136,G-70,14,9,0,'#e6ecff');rr(x+130,G-34,28,34,2,D);rr(x+128,G-38,32,6,1,f3);po('#e6ecff',x+135,G-38,x+141,G-46,x+147,G-39,x+152,G-44,x+155,G-38)}} // 휴지 걸이와 휴지통
+   else{for(let j=0;j<2;j++){const X=x+4+j*56,q=X+24,w=j?'#e8708a':'#6fa0f0';rr(X-3,G-122,54,122,1,f3);rr(X+1,G-118,46,118,0,D);rr(X+1,G-118,46,3,0,'#6673b8');rr(X+39,G-58,4,16,1,W);rr(X+8,G-104,32,40,2,'#e6ecff');ci(q,G-96,4.5,w);if(j)po(w,q-4,G-90,q+4,G-90,q+9,G-76,q-9,G-76);else rr(q-6,G-90,12,14,2,w);rr(q-5,G-77,4,9,0,w);rr(q+1,G-77,4,9,0,w)} // 남녀 입구: 표지는 눈높이의 문에
+    ln('#5a5a86',3,x+140,G-88,x+134,G-14);for(let j=0;j<5;j++)rr(x+124+j*4.5,G-14,3.6,14,0,j%2?W2:'#6f79b0')}} // 벽에 기댄 대걸레. 노란 미끄럼 표지판은 아이템처럼 보인다는 사용자 의견으로 뺐다(2026-12-25)
   else if(R==='pantry'){
    if(k===0){rr(x,G-108,52,108,3,N?'#4a5288':'#e8e4da');rr(x,G-70,52,3,0,S.wd);rr(x+42,G-98,4,20,1,S.tr);rr(x+42,G-60,4,30,1,S.tr);for(let j=0;j<4;j++)rr(x+8+j%2*13,G-98+floor(j/2)*13,9,9,0,M[j]);rr(x+64,G-40,54,40,1,f1);rr(x+68,G-64,44,24,2,f3);rr(x+71,G-61,28,18,0,ink);rr(x+103,G-58,5,5,0,M[2])}
    else if(k===1){rr(x+8,G-112,66,112,3,N?'#3f5fa8':'#d9604f');rr(x+13,G-106,42,80,0,N?'#62e0d0':'#fff3d8');for(let a=0;a<4;a++)for(let b=0;b<4;b++)rr(x+16+b*10,G-102+a*19,7,14,1,M[(a+b+i&3)]);rr(x+59,G-92,9,16,0,ink);rr(x+16,G-19,36,9,0,ink)}
@@ -1173,7 +1197,7 @@ function tiles(){
    else if(k==='J'){const q=crumb['J'+x]?max(0,190-crumb['J'+x])*.5:0;rr(X+14,Y+16-q,4,12+q,1,'#8a93a8');ln('#3a3548',4,X+5,Y+30,X+16,Y+26,X+27,Y+30);rr(X+2,Y+10-q,28,8,4,'#2c5278');rr(X+2,Y+9-q,28,5,3,'#4f9fd6')}
    else if(k==='o'){const b=sin(t*.07+x)*2,w=abs(cos(t*.05+x*.4));c.save();c.translate(X+16,Y+16+b);c.scale(.35+w*.65,1);if(one('item_coin'))blit(one('item_coin'),'item',0,12,24);else{heart(0,0,12.5,'#14665f');heart(0,0,10.5,'#5fe0d4');el(-4,-4,2.6,2,'#e6fffb')}c.restore()}
    else if(k==='D'){const b=sin(t*.06)*2;c.globalAlpha=.25;ci(X+16,Y+16+b,22,'#5fe0d4');c.globalAlpha=1;pix('drink',X+16,Y+32+b)}
-   else if(k==='S'){const b=sin(t*.05)*3;c.globalAlpha=.25;ci(X+16,Y+16+b,28,'#ffd95a');c.globalAlpha=1;c.save();c.translate(X+16,Y+14+b);if(one('item_key'))blit(one('item_key'),'item',0,20,40);else{c.rotate(.35+sin(t*.04)*.15);keyp(0,0,1.25,'#ffc928','#8a2638')}c.restore()}
+   else if(k==='S'){const b=sin(t*.05)*3;c.globalAlpha=.25;ci(X+16,Y+16+b,28,'#ffd95a');c.globalAlpha=1;c.save();c.translate(X+16,Y+14+b);if(one('item_key')){const q=one('item_key');shine(q,0,20,small(q)?q.height*PX:40);blit(q,'item',0,20,40)}else{c.rotate(.35+sin(t*.04)*.15);keyp(0,0,1.25,'#ffc928','#8a2638')}c.restore()}
   }
  }
 }
