@@ -195,8 +195,8 @@ body.menu #pad{display:none} /* 메뉴가 떠 있는 동안(첫 화면, 죽은 �
 #panel.card #ttl{display:none}#panel.card{justify-content:safe center}#panel.card #acts{margin-top:0;gap:10px}
 #panel.card #card{background:#fff3d6;border-color:#c9a873;padding:0 0 12px;gap:8px;margin-bottom:0}#panel.card #card::after{content:none}
 #panel.card #card .ti{background:#1f8274;color:#fff6dc;text-shadow:0 2px 0 #0d463e;font-size:22px;border-bottom-color:#c9a873}
-#panel.card #card .me{align-items:center;gap:18px;margin-top:12px}#panel.card #card .me .fc{width:72px;height:72px;top:0;transform-origin:50% 100%;animation:leap 1.8s .5s infinite} /* 폴짝폴짝: 작게, 작게, 크게(사용자 요청, 2026-12-25) */
-@keyframes leap{0%,27%,54%,96%,100%{transform:none;animation-timing-function:cubic-bezier(.2,.7,.4,1)}4%,31%,58%{transform:scale(1.08,.9);animation-timing-function:cubic-bezier(.2,.7,.4,1)}14%,41%{transform:translateY(-8%);animation-timing-function:cubic-bezier(.6,0,.8,.3)}75%{transform:translateY(-17%) scale(.97,1.03);animation-timing-function:cubic-bezier(.6,0,.8,.3)}24%,51%,92%{transform:scale(1.06,.93)}}#panel.card #card .stp{color:#16805f;border-color:#16805f}
+#panel.card #card .me{align-items:center;gap:18px;margin-top:12px}#panel.card #card .me .fc{width:72px;height:72px;top:0;animation:none} /* 움직임은 march()가 그림을 바꿔 가며 만든다 */
+#panel.card #card .stp{color:#16805f;border-color:#16805f}
 #panel.card #card .sc{font-size:36px;color:#3b1d05;text-shadow:none}#panel.card #card small{color:#7a5c3a;margin-top:-4px}
 #panel.card #card .row{padding:0 12px}#panel.card #card .row span{background:#3b2a5c;color:#fff6dc;border:2px solid #3b2a5c}#panel.card #card .row .hit{border-color:#63e6bf;color:#63e6bf}
 #panel.card #card .rec{box-sizing:border-box;width:100%;padding:0 12px;justify-content:flex-end;min-height:0;margin-top:-3px;color:#7a5c3a}#card .rec b{font-weight:400;width:calc((100% - 16px)/3);text-align:center;white-space:nowrap}#card .rec .hit{color:#0f6b50}#panel.card #card .rec.dbg{justify-content:center}
@@ -1429,6 +1429,8 @@ $('back').onclick=()=>{$('art').hidden=true;show()};
 /* ========== 메뉴 ========== */
 const btn=(s,f,k='')=>{const b=document.createElement('button');b.className=k;b.innerHTML=s;b.onclick=()=>{audio();f()};$('acts').append(b);return b};
 const time=()=>{const s=floor(frames/60);return floor(s/60)+'분 '+s%60+'초'};
+/* 임시 검수용: 마지막 보스를 쓰러뜨린 직후(벽이 열리는 때)부터 시작한다. 점수, 기록부, 이어서 하기는 건드리지 않는다(run.dbg, run.ev) */
+const endView=()=>{play(FL.length-1);dbg=run.dbg=run.ev=1;newRec=newSc=banner=0;L.en=[];boss=null;beat=1;princess.free=1;L.op=1;p.x=(L.wall-4)*T;cam=clamp(p.x-vw*.5,0,L.W*T-vw)};
 function play(n,keep,go){pickF=0;if(!keep){if(!go)run=save.run&&save.run.n===FL[n].n&&go===0?{...newRun(n),...save.run}:newRun(n);load(n);said=0}mode='play';key.l=key.r=key.j=0;show()}
 const face=(el,w,k='idle')=>{const im=art(w,k,'idle'),x=el.getContext('2d');if(im){el.width=im.width;el.height=im.height;x.imageSmoothingEnabled=false;x.drawImage(im,0,0)}else{el.width=el.height=180;thumb(w,'idle',el)}};
 /* 층 고르기 아이콘(사용자 아이디어, 2026-12-25: 작은 배경 그림은 구분이 안 된다). 16×16 칸에 [색, x, y, 너비, 높이]. 외곽선은 floorPic이 자동으로 두른다 */
@@ -1456,22 +1458,28 @@ function show(){
  if(m==='title'&&pickF){$('who').hidden=true;set('몇 층으로 갈까요?','');const V=sv(); // 엘리베이터 단추처럼 층 고르기
   for(let n=1;n<=TOP;n++){const i=FL.findIndex(q=>q.n===n),q=V.best[n],ok=i>=0&&(DEV||n<=reach()||!!q||!!V.best[n-1]);const nm=ok?FL[i].nm||tx('s'+FL[i].th):'',ks=V.suns[n]||0,b=btn(`<b>${n}</b>${ok?`<span class="ks">${[0,1,2].map(k=>`<i class="${k<ks?'on':''}"></i>`).join('')}</span>`:''}<canvas class="ic"></canvas><span class="nm2${nm.length>5?' lo':''}">${esc(nm)||'잠김'}</span><small>${q?q.s?num(q.s)+'점':mmss(q.f):ok?'도전!':'&nbsp;'}</small>`,()=>play(i),'st fb'+(ok&&FL[i].b!=null?' bs':'')+(ok&&!q&&n===V.open?' nx':''));
    b.style.setProperty('--z',['#2c706b','#3d4ba6','#93313f','#3c639f','#1c6673'][FL[i].th]);b.disabled=!ok;b.setAttribute('aria-label',fname(i)+(ok?`, ${tx('item')} ${ks}/3`:', 잠김'));floorPic(b.querySelector('canvas'),i,ok,!!q)}
+  btn('엔딩 보기 (검수용)',endView,'ed'); // 임시: 사용자가 엔딩을 검수하는 동안만. 끝나면 이 줄과 endView, run.ev를 지운다(2026-12-26)
   btn('뒤로',()=>{pickF=0;show()},'ed');return}
  if(m==='title'){set(tx('title'),tx('intro'));if(!cfg.t.title)P.classList.add('lg'),$('ttl').innerHTML='<img src="art/logo4.webp" width="1680" height="288" alt="뭐든지 탈출은 신나잖아">'; /* 로고(Codex). 제목 문구를 직접 바꿨으면 글자로 */{const n=esc(WHO[mate()]);$('msg').innerHTML=esc(tx('intro')).split(n).join(`<span class="nm">${n}</span>`)}whoRow();const o=max(0,FL.findIndex(q=>q.n===sv().open));btn(`${o?'이어서 하기':'모험 시작'}<small>${esc(jo(WHO[mate()],'을','를'))} 구하러 가자!${o?' ('+FL[o].n+'층부터)':''}</small>`,()=>play(o,0,0),'go');if(o)btn('처음부터',()=>{const V=sv();V.top=reach();V.open=1;store();play(0)},'ed hf');btn('층 고르기',()=>{pickF=1;show()},'ed hf');btn('기록부',()=>{pickF=2;netT=0;show();netSync()},'ed hf')}
  if(m==='pause'){set('잠깐 쉬는 중','');restCard(n);btn('계속하기',()=>play(fl,1),'go');btn('이 층 처음부터',()=>play(fl,0,1));if(DEV){btn(L.arena?'테스트: 보스 앞으로':'테스트: 끝 앞으로',()=>{cpI=L.cp.length-1;hearts=3;load(fl,1);dbg=1;run.dbg=1;play(fl,1)},'ts');if(fl<FL.length-1)btn('테스트: '+FL[fl+1].n+'층으로',()=>{run.dbg=1;play(fl+1,0,1)},'ts')} /* ?preview 전용 점검 도구 */btn('처음 화면',home)}
  if(m==='over'){P.classList.add('over');if(said)P.classList.add('sd');set('','');overCard(n,tOut?'시간 초과! 오늘도 야근':'앗, 오늘도 야근이에요','야근<br>확정');nameBox();btn('다시 도전<small>'+(cpI>=0?'마지막 정수기에서':'이 층 처음부터')+', 점수는 그대로</small>',retry,'go');btn('처음으로 돌아가기<small>캐릭터·층 다시 고르기</small>',home,'back')}
  if(m==='clear'){set(fname(fl)+' 통과!','');card(n);btn('다음: '+esc(fname(fl+1)),()=>{run={...run,s:run.s+score(),dbg:run.dbg||dbg};play(fl+1,0,1)},'go');btn('이 층 처음부터',()=>play(fl,0,1),'re');btn('처음 화면',home,'ho')}
- if(m==='end'){P.className='end';set(tx('endT'),tx('endM')+'\n'+res+'\n'+recLine()+(FL.every((q,i)=>sv().suns[ix(i)]===3)?'\n'+tx('item')+' '+FL.length*3+'개를 전부 모았어요!':'')+'\n이번 판 점수 '+num(total())+'점');nameBox();btn('퇴근하기<small>처음 화면으로</small>',()=>{save.run=null;store();home()},'go')}
+ if(m==='end'){P.className='end';set(tx('endT'),tx('endM')+'\n'+res+'\n'+recLine()+(FL.every((q,i)=>sv().suns[ix(i)]===3)?'\n'+tx('item')+' '+FL.length*3+'개를 전부 모았어요!':'')+'\n이번 판 점수 '+num(total())+'점');nameBox();btn('퇴근하기<small>처음 화면으로</small>',()=>{if(!run.ev){save.run=null;store()}home()},'go')}
 }
 const CLK=['..####..','.#....#.','#..#...#','#..#...#','#..###.#','#......#','.#....#.','..####..']; // 시계 아이콘(8×8 도트)
 const icon=(el,k)=>{const x=el.getContext('2d');if(k==='clock'){el.width=el.height=8;x.fillStyle='#8fd8ff';CLK.forEach((r,j)=>[...r].forEach((q,i)=>{if(q==='#')x.fillRect(i,j,1,1)}));return}const im=one('item_'+k);if(im){el.width=im.width;el.height=im.height;x.imageSmoothingEnabled=false;x.drawImage(im,0,0)}};
+/* 층 통과 카드의 캐릭터: 제자리에서 손발을 번갈아 움직이다가 두 손 들고 폴짝(꿀렁이기만 한다는 사용자 의견, 2026-12-26). [그림, 떠 있는 높이(도트)], 한 칸 0.09초 */
+const STEP=[['run1',1],['idle',0],['run2',1],['idle',0]],MARCH=[...STEP,...STEP,...STEP,['idle',0],...[2,4,5,5,4,2].map(y=>['jump',y]),['idle',0],['idle',0]];
+const march=(el,w)=>{if(matchMedia('(prefers-reduced-motion:reduce)').matches){face(el,w,'jump');return}
+ let last;const t0=performance.now()+500,go=now=>{if(last&&!el.isConnected)return;const m=now<t0?STEP[1]:MARCH[floor((now-t0)/90)%MARCH.length];
+  if(m!==last){last=m;face(el,w,m[0]);el.style.transform=`translateY(${-m[1]/24*100}%)`}requestAnimationFrame(go)};go(performance.now())};
 function card(n){ // 층 통과 카드: 층 이름 띠, 뛰는 내 캐릭터, 최고 점수 도장, 이번 층 점수, 하트·열쇠·시간 칸, 최단 시간, 누적 점수
  const b=sv().best[ix()],d=document.createElement('div'),hot=!dbg&&newSc,fast=!dbg&&newRec;d.id='card';
  d.innerHTML=`<b class="ti">${esc(fname(fl))} 통과!</b><div class="me"><canvas class="fc" aria-label="${esc(WHO[who()])}"></canvas>${hot?'<b class="stp">최고<br>점수</b>':''}</div><b class="sc">${num(score())}</b><small>${'이번 층 점수'+(!dbg&&!hot&&b?' · 최고 '+num(b.s):'')}</small>
  <div class="row"><span><canvas data-k="coin"></canvas>${coins}</span><span><canvas data-k="key"></canvas>${n}/3</span><span class="${fast?'hit':''}"><canvas data-k="clock"></canvas>${mmss(frames)}</span></div>
  ${dbg?'<div class="rec dbg">테스트 이동을 써서 기록하지 않았어요</div>':!b?'':`<div class="rec"><b class="${fast?'hit':''}">${fast?'최단 시간!':'최단 '+mmss(b.f)}</b></div>`}
  ${total()===score()?'':`<div class="tot">누적 점수<b>${num(total())}</b></div>`}`;
- d.querySelectorAll('[data-k]').forEach(el=>icon(el,el.dataset.k));face(d.querySelector('.fc'),who(),'jump');$('panel').classList.add('card');$('acts').append(d);countUp(d.querySelector('.sc'),score())}
+ d.querySelectorAll('[data-k]').forEach(el=>icon(el,el.dataset.k));march(d.querySelector('.fc'),who());$('panel').classList.add('card');$('acts').append(d);countUp(d.querySelector('.sc'),score())}
 function restCard(n){ // 일시정지: 휴식 카드
  const d=document.createElement('div');d.id='card';
  d.innerHTML=`<b class="ti">잠깐 쉬는 중</b><div class="me"><canvas class="fc" aria-label="${esc(WHO[who()])}"></canvas><canvas class="cf"></canvas></div><b class="fn">${esc(fname(fl))}</b>
