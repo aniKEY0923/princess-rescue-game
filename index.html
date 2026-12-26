@@ -171,6 +171,7 @@ body.menu #pad{display:none} /* 메뉴가 떠 있는 동안(첫 화면, 죽은 �
 #panel h1,#panel p{white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}
 #acts .ed{flex:1 1 100%;min-height:44px;padding:4px;background:#1d1233;color:#ffe28a;font-size:16px}
 @media (orientation:landscape) and (max-height:560px){#acts .ed{flex:.8 1 0}}
+#acts .wf{position:relative;padding-left:58px;padding-right:58px}#acts .rf{position:absolute;left:16px;top:50%;height:36px;width:auto;transform:translateY(-50%);image-rendering:pixelated} /* 이어서 하기: 하던 캐릭터 얼굴 */
 #acts .hf{flex:1 1 0}
 #name{flex:1 1 100%;display:flex;gap:8px;flex-wrap:wrap;padding:10px 12px 12px;border-radius:6px;border:3px solid #8f7ad0;background:#24164a;box-shadow:0 4px 0 #150b28}
 #name label{flex:1 1 100%;display:flex;align-items:baseline;justify-content:space-between;gap:8px;color:#fff6dc;font-size:15px;text-align:left}#name label b{font-weight:400;font-size:18px;color:var(--sun)}#name label small{color:#a99cc8;font-size:12px;white-space:nowrap}
@@ -203,6 +204,7 @@ body.menu #pad{display:none} /* 메뉴가 떠 있는 동안(첫 화면, 죽은 �
 #panel.over #card .fn{font-size:18px}#panel.over #card .sc{font-size:36px}#panel.over #card small{margin-top:-4px}
 #panel.over #card .row{padding:0 12px}
 #panel.over #card{background:#fff3d6;border-color:#c9a873}#panel.over #card .ti{border-bottom-color:#c9a873}#panel.over #card .fn,#panel.over #card .sc{color:#3b1d05;text-shadow:none}#panel.over #card small{color:#7a5c3a}#panel.over #card .row span{background:#3b2a5c;color:#fff6dc}#panel.over #card .stp{color:#d3302f;border-color:#d3302f} /* 결재 서류 같은 크림색 종이(사용자 의견: 카드 색 바꾸기, 2026-12-24) */
+@media (max-width:359px){#panel.over #acts .go{font-size:19px!important;white-space:nowrap}}
 #panel.over.sd #card,#panel.over.sd #card *{animation:none} /* 한마디를 적은 뒤 다시 그릴 때는 연출을 되풀이하지 않는다 */
 #panel.over #log{max-height:30vh;border-radius:6px;border:3px solid #8f7ad0;background:#24164a}#panel.over #log li{border-radius:4px}
 @keyframes flop{from{transform:translateY(-30px) rotate(-4deg);opacity:0}to{transform:none;opacity:1}}
@@ -278,7 +280,7 @@ const SLOTS=[...Object.keys(WHO).map(w=>[WHO[w],w,[['idle','대기'],['run1','�
  ['몬스터','foe',[['j','서류 뭉치'],['f','전화기'],['b','메일 폭탄'],['u','압정뭉치'],['d','스테이플러'],['x','가위'],['n','보안 드론'],['pin','뒤집힌 압정'],['task','떠넘긴 일감']]],
  ['아이템','item',[['coin','야근수당'],['key','숨은 아이템'],['coffee','커피'],['ramen','컵라면'],['drink','에너지드링크']]],
  ['배경','bg',[['title','첫 화면'],['0','1~4층'],['1','5~8층'],['2','9~12층'],['3','13~16층'],['4','17~20층']]]];
-const TX={title:['게임 제목','굿앤그컴퍼니'],intro:['첫 화면 이야기','악독한 굿앤그컴퍼니가 {상대를} 야근에 가뒀어요.\n밀린 야근수당을 챙겨 퇴근시키러 가요!'],boss3:['1번 보스 이름','북대리'],boss0:['2번 보스 이름','북팀장'],boss1:['3번 보스 이름','북부장'],boss4:['4번 보스 이름','북본부장'],boss:['5번 보스 이름','북대표'],s1:['8층 이름','야근하는 밤'],s2:['12층 이름','꼭대기 임원실'],item:['숨은 아이템 이름','열쇠'],bubble:['구출된 친구의 말','드디어 퇴근이다!'],endT:['엔딩 제목','퇴근 성공!'],endM:['엔딩 메시지','{상대와} 함께 회사를 탈출했어요.']};
+const TX={title:['게임 제목','굿앤그컴퍼니'],intro:['첫 화면 이야기','악독한 굿앤그컴퍼니가\n{상대를} 야근지옥에 가뒀어요.\n밀린 야근수당을 챙겨 퇴근시키러 가요!'],boss3:['1번 보스 이름','북대리'],boss0:['2번 보스 이름','북팀장'],boss1:['3번 보스 이름','북부장'],boss4:['4번 보스 이름','북본부장'],boss:['5번 보스 이름','북대표'],s1:['8층 이름','야근하는 밤'],s2:['12층 이름','꼭대기 임원실'],item:['숨은 아이템 이름','열쇠'],bubble:['구출된 친구의 말','드디어 퇴근이다!'],endT:['엔딩 제목','퇴근 성공!'],endM:['엔딩 메시지','{상대와} 함께 회사를 탈출했어요.']};
 let artOn=0; // 기본 그림을 다 받았는지(최대 12초). 그 전에는 코드로 그린 임시 캐릭터를 그리지 않는다(새로고침할 때 흰 캐릭터가 잠깐 보인다는 사용자 의견, 2026-12-23)
 const IMG={},SRC={},ART={};let cfg={t:{},z:{}}; // IMG: 이 기기에서 바꾼 그림, ART: art/ 폴더 기본 그림
 /* art/ 폴더 기본 그림. 파일을 넣고 이름을 여기에 적으면 모든 사람에게 보인다 */
@@ -750,7 +752,7 @@ function step(){
  if(L.arena){bossStep();taskStep();pileStep();orgStep()}
  /* 문 */
  gateStep();
- if(L.gate&&!L.gate.lock&&p.x>L.gate.x+6&&p.g){clearT=1;sfx.win();const n=Object.values(got).filter(v=>v==='S').length;const V=sv();V.suns[ix()]=max(V.suns[ix()]||0,n);said=0;{V.open=max(V.open,FL[min(fl+1,FL.length-1)].n);V.top=reach();save.run={s:run.s+score(),from:run.from,id:run.id,n:V.open>FL[fl].n?FL[min(fl+1,FL.length-1)].n:0,dbg:run.dbg||dbg}}store();rec()}
+ if(L.gate&&!L.gate.lock&&p.x>L.gate.x+6&&p.g){clearT=1;sfx.win();const n=Object.values(got).filter(v=>v==='S').length;const V=sv();V.suns[ix()]=max(V.suns[ix()]||0,n);said=0;{V.open=max(V.open,FL[min(fl+1,FL.length-1)].n);V.top=reach();save.run={w:who(),s:run.s+score(),from:run.from,id:run.id,n:V.open>FL[fl].n?FL[min(fl+1,FL.length-1)].n:0,dbg:run.dbg||dbg}}store();rec()}
  follow();
 }
 function follow(){
@@ -1425,8 +1427,8 @@ function slides(){const[a,b]=L.arena,m=(a+b)/2,x=m-140,y=118,w=280,h=148,B=boss,
   else{ln('#b7b2a4',2,x+30,y+42,x+30,y+130,x+w-24,y+130);const bw=(w-70)/N;for(let i=0;i<N;i++){const k=40+i*(44/N)+sin(t*.05+i)*3;rr(x+42+i*bw,y+130-k,bw-14,k,0,i<hp?['#5fb0c9','#f0b63c','#e8483f','#3f9c96','#7d5fb5'][i]:'#dcd7c8')}
    if(bolts.some(q=>q.t<q.warn)&&t%12<8){c.save();c.translate(x+w-70,y+66);c.rotate(-.2);c.strokeStyle='#e8303f';c.lineWidth=4;c.strokeRect(-36,-20,72,38);lt(S.tag||'반려',0,10,30,'#e8303f');c.restore()}}}
  if(B&&st==='fly')for(const q of bolts)if(q.t>=0&&q.t<q.warn){c.globalAlpha=.7;ln('#ff3b4f',2,B.x+90,B.y+36,q.x,q.b||q.y);c.globalAlpha=1;ci(q.x,q.y-2,4,'#ff3b4f')}} // 레이저 포인터로 도장 자리를 가리킨다
-/* 화면 위 열쇠: 큰 그림을 반으로 줄이면 외곽선이 끊겨서(사용자 의견, 2026-12-26) 이 크기에 맞춘 도트를 따로 찍는다. 얻은 것은 금색에 진한 선과 크림 테두리, 못 얻은 것은 빈 하트와 같은 회보라 */
-let keyC=0,keyT=-99;const HKEY=['.hyyy.','hy..yy','yy..yo','.yyoo.','..yo..','..yo..','..yyyo','..yo..','..yyo.'],hudKey=(X,Y,on)=>{const D=(f,g)=>{c.fillStyle=f;HKEY.forEach((r,j)=>[...r].forEach((q,i)=>{if(q!=='.')c.fillRect(X-6+i*2-g,Y+j*2-g,2+g*2,2+g*2)}))};if(on)D('#fff6dc',4);D('#1d1233',2);HKEY.forEach((r,j)=>[...r].forEach((q,i)=>{if(q!=='.'){c.fillStyle=on?{h:'#fff6a0',y:'#ffcf43',o:'#ed872e'}[q]:q==='h'?'#8a7a9a':'#6a5a7a';c.fillRect(X-6+i*2,Y+j*2,2,2)}}))};
+/* 화면 위 열쇠: 큰 그림을 반으로 줄이면 외곽선이 끊겨서(사용자 의견, 2026-12-26) 이 크기에 맞춘 도트를 따로 찍는다. 얻은 것은 금색에 진한 선(바깥 크림 테두리는 사용자가 뺌), 못 얻은 것은 빈 하트와 같은 회보라 */
+let keyC=0,keyT=-99;const HKEY=['.hyyy.','hy..yy','yy..yo','.yyoo.','..yo..','..yo..','..yyyo','..yo..','..yyo.'],hudKey=(X,Y,on)=>{const D=(f,g)=>{c.fillStyle=f;HKEY.forEach((r,j)=>[...r].forEach((q,i)=>{if(q!=='.')c.fillRect(X-6+i*2-g,Y+j*2-g,2+g*2,2+g*2)}))};D('#1d1233',2);HKEY.forEach((r,j)=>[...r].forEach((q,i)=>{if(q!=='.'){c.fillStyle=on?{h:'#fff6a0',y:'#ffcf43',o:'#ed872e'}[q]:q==='h'?'#8a7a9a':'#6a5a7a';c.fillRect(X-6+i*2,Y+j*2,2,2)}}))};
 function hud(){
  {const r=left(),u=clearT?clamp((clearT-C0-CP*2)/(CP-5),0,1):0,q=ceil(r*(1-u)),red=q<=10&&!clearT;ci(106,56,9,'#1d1233');ci(106,56,7,red?'#ff8a7f':'#fff6dc');ln('#1d1233',2,106,56,106,51);ln('#1d1233',2,106,56,109,58);txt(String(q),121,63,18,red&&t%30<15?'#ff5a4f':'#fff6dc','left')} // 남은 시간
  for(let i=0;i<3;i++){const x=24+i*26,y=26;c.fillStyle='#1d1233';for(const k of[1,0]){c.fillStyle=k?'#1d1233':i<hearts?'#e8483f':'#6a5a7a';const r=k?13:10;c.beginPath();c.moveTo(x,y+r);c.bezierCurveTo(x-r*1.6,y-r*.1,x-r*.8,y-r*1.2,x,y-r*.35);c.bezierCurveTo(x+r*.8,y-r*1.2,x+r*1.6,y-r*.1,x,y+r);c.fill()}if(i<hearts)ci(x-4,y-3,2.2,'#ffb0a0')}
@@ -1435,7 +1437,7 @@ function hud(){
  {const f=gauge>=GN,z=f?.5+.5*sin(t*.2):0;rr(132,19,86,15,7.5,'#1d1233');rr(135,22,80*gauge/GN,9,4.5,f?'#ffd95a':'#48e3ca'); // 야근수당 게이지: 다 차면 체력 1칸. 민트 하트가 체력 하트와 헷갈려 민트 코인으로 바꿈(사용자 의견, 2026-12-26)
   heart(232,26,11,'#1d1233');heart(232,26,8+z*1.5,f?'#e8483f':'#6a5a7a');txt('+1',246,31,13,f?'#ffe28a':'#cfc6e0','left')} // 막대 끝은 하트 +1: 수당을 채우면 하트가 찬다는 뜻(사용자 의견, 2026-12-26). 다 차면 빨간 하트가 뛴다
  if(L.op>=125&&!clearT&&!endT&&(princess||L.gate).x>cam+vw-20&&t%40<26){po('#1d1233',vw-44,vh*.42-19,vw-10,vh*.42,vw-44,vh*.42+19);po('#ffc928',vw-40,vh*.42-12,vw-18,vh*.42,vw-40,vh*.42+12)} // 엘리베이터는 오른쪽
- const n=Object.values(got).filter(v=>v==='S').length;if(n!==keyC){if(n>keyC)keyT=t;keyC=n}for(let i=0;i<3;i++){const on=i<n,z=on&&i===n-1&&t>=keyT?sin(clamp((t-keyT)/16,0,1)*Math.PI)*5:0;hudKey(22+i*26,48-Math.round(z/2)*2,on)} // 투명도로만 나누니 차이가 적다는 사용자 의견(2026-12-26). 얻으면 톡 튄다
+ const n=Object.values(got).filter(v=>v==='S').length;if(n!==keyC){if(n>keyC)keyT=t;keyC=n}for(let i=0;i<3;i++){const on=i<n,z=on&&i===n-1&&t>=keyT?sin(clamp((t-keyT)/16,0,1)*Math.PI)*5:0;hudKey(24+i*26,48-Math.round(z/2)*2,on)} // 투명도로만 나누니 차이가 적다는 사용자 의견(2026-12-26). 얻으면 톡 튄다
  if(boss&&boss.st!=='die'){const up=vw>=560?72:0,w=min(up?220:260,vw-(up?395:60)),x=up?max(275,(vw-w)/2):(vw-w)/2;txt(tx(bi().nm),x+w/2,90-up,up?15:17);rr(x-3,97-up,w+6,16,8,'#1d1233');const N=bi().hp;for(let i=0;i<N;i++)rr(x+i*w/N+2,100-up,w/N-4,10,4,i<boss.hp?'#e8483f':'#4a2f7a')} // 넓은 화면에서는 보스 얼굴을 가리지 않게 맨 위로
  if(p.fv>0&&mode==='play'){const w=150,x=vw/2-w/2,y=vw>=560?14:82,r=p.fv<=120&&t%20<10;txt('점심시간!',vw/2,y+12,17,r?'#ff8a7f':'#ffe28a');rr(x-3,y+18,w+6,13,6,'#1d1233');rr(x,y+21,w*p.fv/FV,7,3,r?'#ff5a4f':'#ffc928')}
  if(banner>0&&mode==='play'){c.globalAlpha=min(1,banner/30);txt(fname(fl),vw/2,vh*.36,30);c.globalAlpha=1}
@@ -1542,12 +1544,12 @@ function show(){
    b.style.setProperty('--z',['#2c706b','#3d4ba6','#93313f','#3c639f','#1c6673'][FL[i].th]);b.disabled=!ok;b.setAttribute('aria-label',fname(i)+(ok?`, ${tx('item')} ${ks}/3`:', 잠김'));floorPic(b.querySelector('canvas'),i,ok,!!q)}
   btn('엔딩 보기 (검수용)',endView,'ed'); // 임시: 사용자가 엔딩을 검수하는 동안만. 끝나면 이 줄과 endView, run.ev를 지운다(2026-12-26)
   btn('뒤로',()=>{pickF=0;show()},'ed');return}
- if(m==='title'){set(tx('title'),tx('intro'));if(!cfg.t.title)P.classList.add('lg'),$('ttl').innerHTML='<img src="art/logo4.webp" width="1680" height="288" alt="뭐든지 탈출은 신나잖아">'; /* 로고(Codex). 제목 문구를 직접 바꿨으면 글자로 */{const n=esc(WHO[mate()]);$('msg').innerHTML=esc(tx('intro')).split(n).join(`<span class="nm">${n}</span>`)}whoRow();const o=max(0,FL.findIndex(q=>q.n===sv().open));btn(`${o?'이어서 하기':'모험 시작'}<small>${esc(jo(WHO[mate()],'을','를'))} 구하러 가자!${o?' ('+FL[o].n+'층부터)':''}</small>`,()=>play(o,0,0),'go');if(o)btn('처음부터',()=>{const V=sv();V.top=reach();V.open=1;store();play(0)},'ed hf');btn('층 고르기',()=>{pickF=1;show()},'ed hf');btn('기록부',()=>{pickF=2;netT=0;show();netSync()},'ed hf')}
+ if(m==='title'){set(tx('title'),tx('intro'));if(!cfg.t.title)P.classList.add('lg'),$('ttl').innerHTML='<img src="art/logo4.webp" width="1680" height="288" alt="뭐든지 탈출은 신나잖아">'; /* 로고(Codex). 제목 문구를 직접 바꿨으면 글자로 */{const n=esc(WHO[mate()]);$('msg').innerHTML=esc(tx('intro')).split(n).join(`<span class="nm">${n}</span>`)}whoRow();const o=max(0,FL.findIndex(q=>q.n===sv().open));/* 한 판 동안은 캐릭터 고정(사용자 결정, 2026-12-26): 이어서 하기는 고른 캐릭터와 상관없이 하던 캐릭터(save.run.w)로 간다. 고르기는 새 판(처음부터, 층 고르기)에만 쓰인다 */if(save.run&&!save.run.w)save.run.w=who();{const r=o&&save.run?.n===FL[o].n?save.run.w:'',g=btn(`${o?'이어서 하기':'모험 시작'}<small>${r?jo(WHO[r],'으로','로')+' '+FL[o].n+'층부터':esc(jo(WHO[mate()],'을','를'))+' 구하러 가자!'+(o?' ('+FL[o].n+'층부터)':'')}</small>`,()=>{if(r)save.who=r;play(o,0,0)},'go');if(r){const q=document.createElement('canvas');q.className='rf';g.classList.add('wf');g.append(q);head(q,r)}}if(o)btn('처음부터',()=>{const V=sv();V.top=reach();V.open=1;store();play(0)},'ed hf');btn('층 고르기',()=>{pickF=1;show()},'ed hf');btn('기록부',()=>{pickF=2;netT=0;show();netSync()},'ed hf')}
  if(m==='pause'){set('잠깐 쉬는 중','');restCard(n);btn('계속하기',()=>play(fl,1),'go');btn('이 층 처음부터',()=>play(fl,0,1));if(DEV){btn(L.arena?'테스트: 보스 앞으로':'테스트: 끝 앞으로',()=>{cpI=L.cp.length-1;hearts=3;load(fl,1);dbg=1;run.dbg=1;play(fl,1)},'ts');if(fl<FL.length-1)btn('테스트: '+FL[fl+1].n+'층으로',()=>{run.dbg=1;play(fl+1,0,1)},'ts')} /* ?preview 전용 점검 도구 */btn('처음 화면',home)}
  if(m==='over'){P.classList.add('over');if(said||bye)P.classList.add('sd');set('','');overCard(n,tOut?'시간 초과! 오늘도 야근':'앗, 오늘도 야근이에요','야근<br>확정'); // 죽으면 계속할지 여기까지 할지 먼저 고르고, 여기까지일 때만 이름을 남긴다. 남기면 그 판은 끝나고 다음은 새 판(사용자 결정, 2026-12-26)
    if(said){nameBox();btn('새로 도전하기<small>'+esc(fname(fl))+'부터, 점수는 0부터</small>',()=>play(fl),'go');btn('처음으로 돌아가기<small>캐릭터·층 다시 고르기</small>',home,'back')}
    else if(bye){nameBox();btn('아니야, 계속 도전할래<small>이름은 나중에 남기기</small>',()=>{bye=0;show()},'back')}
-   else{btn('계속 도전<small>'+(cpI>=0?'마지막 정수기에서':'이 층 처음부터')+', 점수는 그대로</small>',retry,'go');if(logOk())btn('여기까지 하고 이름 남기기<small>지금 점수로 순위에 올리기</small>',()=>{bye=1;netSync();show()},'back');btn('처음으로 돌아가기',home,'back')}}
+   else{btn(cpI>=0?'마지막 정수기에서 계속!':'이 층 처음부터 다시!',retry,'go');if(logOk())btn('여기까지 하고 이름 남기기<small>지금 점수로 순위에 올리기</small>',()=>{bye=1;netSync();show()},'back');btn('처음으로 돌아가기',home,'back')}}
  if(m==='clear'){set(fname(fl)+' 통과!','');card(n);btn('다음: '+esc(fname(fl+1)),()=>{run={...run,s:run.s+score(),dbg:run.dbg||dbg};play(fl+1,0,1)},'go');btn('이 층 처음부터',()=>play(fl,0,1),'re');btn('처음 화면',home,'ho')}
  if(m==='end'){P.className='end';set(tx('endT'),tx('endM')+'\n'+res+'\n'+recLine()+(FL.every((q,i)=>sv().suns[ix(i)]===3)?'\n'+tx('item')+' '+FL.length*3+'개를 전부 모았어요!':'')+'\n이번 판 점수 '+num(total())+'점');nameBox();btn('퇴근하기<small>처음 화면으로</small>',()=>{endStop();if(!run.ev){save.run=null;store()}home()},'go')}
 }
