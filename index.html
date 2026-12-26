@@ -267,7 +267,7 @@ if(save.pv.v!==2){for(const k in save.pv.best)if(save.pv.best[k])delete save.pv.
  if(!save.pv.sw){for(const o of[save.pv.best,save.pv.suns])if(o)[o[6],o[15]]=[o[15],o[6]];save.pv.sw=1;store()} // 6층과 15층을 맞바꿀 때(2026-12-23) 최고 기록과 열쇠도 한 번 따라 옮긴다
  if(save.pv.best?.[12]&&save.pv.open===12)save.pv.open=13; // 12층이 마지막이던 때 엔딩을 본 기록은 13층부터 잇는다
  if(save.pv.best?.[16]&&save.pv.open===16)save.pv.open=17; // 16층이 마지막이던 때도 같다
-let fl=0,pickF=0;const sv=()=>save.pv,ix=(i=fl)=>FL[i].n,reach=()=>max(sv().top||1,sv().open),bi=()=>BOSS[FL[fl].b]; // 지금 층(FL 번호), 층 고르기 화면, 저장 칸, 가 본 가장 높은 층, 이 층의 보스
+let fl=0,pickF=0,newSel=0;const sv=()=>save.pv,ix=(i=fl)=>FL[i].n,reach=()=>max(sv().top||1,sv().open),bi=()=>BOSS[FL[fl].b]; // 지금 층(FL 번호), 층 고르기 화면, 저장 칸, 가 본 가장 높은 층, 이 층의 보스
 const fname=i=>FL[i].n+'층 '+(FL[i].nm||tx('s'+FL[i].th));
 const WHO={key:'키인턴',bok:'복실이'},PS=['idle','run1','run2','jump','glide','hurt'],RS=['caged','free'];
 const who=()=>save.who==='bok'?'bok':'key',mate=()=>who()==='key'?'bok':'key';
@@ -549,7 +549,7 @@ function build(n){
 /* ========== 게임 상태 ========== */
 let hudC=0,hudT=-99,bye=0; // bye: 죽은 화면에서 "여기까지"를 골랐다
 let mode='title',stage=0,L,t=0,p,cam=0,camY=0,parts=[],items=[],bolts=[],waves=[],shots=[],tasks=[],piles=[],orgs=[],crumb={},boss=null,beat=0,princess=null,shake=0,got={},coins=0,hearts=3,cpI=-1,sunny=0,endT=0,endGo=0,pops=[],clearT=0,frames=0,banner=0;
-let boxS=0,gauge=0,dbg=0,newRec=0,newSc=0,cpF=0,tOut=0,GN=20; // cpF: 마지막 정수기에 닿은 시각(프레임), tOut: 시간 초과로 끝남 // 하트 GN개를 모으면 체력 1칸(gauge), 테스트 이동을 쓴 판은 기록 안 함(dbg)
+let tf=0,mob=new Set();/* 죽어서 점수를 더 버는 길 막기(사용자 승인, 2026-12-26): tf 이 층에서 시간을 채워 받음(시간 보너스 0), mob 이미 야근수당을 준 몬스터 */let boxS=0,gauge=0,dbg=0,newRec=0,newSc=0,cpF=0,tOut=0,GN=20; // cpF: 마지막 정수기에 닿은 시각(프레임), tOut: 시간 초과로 끝남 // 하트 GN개를 모으면 체력 1칸(gauge), 테스트 이동을 쓴 판은 기록 안 함(dbg)
 const spAt=q=>q.x+sin((t+q.ph)*.014)*q.ax,spOn=q=>!q.b||(t+q.ph)%190<130,lit=x=>L.spot.some(q=>spOn(q)&&abs(spAt(q)-x*T-16)<q.w/2), // 컨퍼런스홀 무대 조명
  GU=480,gu=()=>{const u=t%GU;return L.gust&&u>=280?(floor(t/GU)%2?-1:1)*min(1,(u-280)/40,(GU-u)/20):0}; // 옆바람: 8초 주기로 좌우가 바뀐다. 230부터 예고
 const XS=[70,52,58],XQ=()=>XS; // 구덩이 가위: 올라가는(내려가는) 프레임, 위에서 멈추는 프레임, 숨어 있는 프레임
@@ -560,11 +560,11 @@ const at=(x,y)=>x<0||x>=L.W&&!endT?'#':y<0?(stage===1?'#':'.'):y>=H?'.':L.m[y][m
 const msp=()=>[1,1.06,1.12,1.18,1.25][floor((FL[fl].n-1)/4)]; // 몬스터 걷는 속도: 네 층마다 조금씩 빨라진다(사용자 승인, 2026-12-23)
 function load(n,keep){
  fl=n;stage=FL[n].th;L=build(FL[n].m);parts=[];items=[];bolts=[];waves=[];shots=[];tasks=[];piles=[];orgs=[];beat=0;crumb={};pops=[];boss=null;princess=null;shake=0;sunny=0;clearT=0;endT=0;endGo=0;eBtn(0);endStop();
- if(!keep){got={};coins=0;cpI=-1;cpF=0;hearts=3;frames=0;banner=150;gauge=0;dbg=0}
+ if(!keep){got={};coins=0;cpI=-1;cpF=0;hearts=3;frames=0;banner=150;gauge=0;dbg=0;tf=0;mob=new Set()}
  if(!keep)boxS=floor(random()*9999);for(let y=0;y<H;y++)for(let x=0;x<L.W;x++)if(L.m[y][x]==='H'){let a=x,b=x;const R=L.m[y],B=q=>q==='?'||q==='c'||q==='H';while(B(R[a-1]))a--;while(B(R[b+1]))b++;const Q=[];for(let i=a;i<=b;i++)if(R[i]!=='c')Q.push(i);R[x]='?';R[Q[floor(hash(boxS*7+a*13+y)*Q.length)%Q.length]]='H';x=b} // 커피 자리는 상자 줄 안에서 판마다 바뀐다(가운데가 늘 커피라는 사용자 의견, 2026-12-26). 다시 도전하면 boxS가 그대로라 같은 자리
  for(const k in got){const[x,y]=k.split(',');if(got[k]==='u')L.m[y][x]='u';else L.m[y][x]='.'}
  GN=20;
- L.en=L.en.map(e=>({...e,w:24,h:e.k==='b'?22:24,y:e.y+(e.k==='b'?0:8),vx:(e.k==='u'?-1.5:-.9)*msp(),vy:0,by:e.y,bx:e.x,s:hash(e.x)*99|0,dead:0}));
+ L.en=L.en.map((e,i)=>({...e,i,w:24,h:e.k==='b'?22:24,y:e.y+(e.k==='b'?0:8),vx:(e.k==='u'?-1.5:-.9)*msp(),vy:0,by:e.y,bx:e.x,s:hash(e.x)*99|0,dead:0}));
  L.cp.forEach((q,i)=>q.on=i<=cpI);
  if(n===FL.length-1&&L.arena){princess={x:(L.wall+6)*T,y:11*T-62,vy:0,free:0};L.gate=null} // 갇힌 친구는 마지막 층 보스 방 오른쪽 벽 너머에 있다(사용자 요청, 2026-12-20)
  spawn();cam=clamp(p.x-vw*.4,0,L.W*T-vw);
@@ -577,12 +577,12 @@ const hit=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 function hurt(){if(p.inv>0||p.pow>0||clearT||endT)return;hearts--;p.inv=100;p.vy=-6;p.vx=-p.f*4;shake=8;sfx.hurt();puff(p.x+9,p.y+14,8,'#ffc928');if(hearts<=0)over()}
 function over(tu){if(mode==='over')return;hearts=0;bye=0;tOut=tu?1:0;netSync();mode='over';show()}
 function timeUp(){if(clearT||endT)return;shake=10;sfx.hurt();puff(p.x+9,p.y+14,10,'#ff8a7f');pop(p.x+9,p.y-12,'퇴근 시간 끝!');over(1)} // 제한 시간이 다 되면 죽는다(사용자 요청, 2026-12-21)
-const retry=()=>{hearts=3;said=0;const f=min(frames,(L.lim-30)*60);load(fl,1);frames=f;play(fl,1)}; // 다시 도전: 시간은 되돌리지 않고(모은 하트·열쇠는 남으니 되돌리면 일부러 죽어 시간 보너스를 다시 받을 수 있다), 30초보다 적게 남았으면 30초로 채운다
+const retry=()=>{hearts=3;said=0;const f=min(frames,(L.lim-90)*60),q=f<frames;if(q)tf=1;load(fl,1);frames=f;play(fl,1);if(q)pops.push({x:max(p.x+9,cam+140),y:p.y-40,s:'90초 충전! 시간 보너스는 없어요',a:150})},prize=(e,n)=>{if(mob.has(e.i))return;mob.add(e.i);coins+=n;fill(n);pop(e.x+12,e.y-(n>2?8:0),n>2?'한 입만! +'+n:'+'+n)}; // 다시 도전: 시간은 되돌리지 않고(모은 하트·열쇠는 남으니 되돌리면 일부러 죽어 시간 보너스를 다시 받을 수 있다), 90초보다 적게 남았으면 90초로 채운다(30초로는 12·16·20층 보스를 이길 수 없어서 2026-12-26에 늘림)
 function giveCoin(x,y){coins++;sfx.coin();puff(x,y,4,'#7fe6dc',2,3);fill(1)}
 const fill=n=>{gauge=min(GN,gauge+n)}; // 가득 찬 게이지는 체력이 깎이면(무적이 끝난 뒤) 1칸으로 바뀐다. step()
 const mmss=f=>{const s=floor(f/60);return floor(s/60)+':'+String(s%60).padStart(2,'0')};
 /* 점수: 하트×100 + 열쇠×1000 + 시간 보너스(층 제한 시간 L.lim에서 남은 1초마다 100). 엘리베이터 표시판이 이 순서로 더해 올린다 */
-const PTS=()=>[['야근수당',coins*100],['열쇠',Object.values(got).filter(v=>v==='S').length*1000],['시간',left()*100]],score=()=>PTS().reduce((a,q)=>a+q[1],0),num=n=>String(n).replace(/\B(?=(\d{3})+$)/g,',');
+const PTS=()=>[['야근수당',coins*100],['열쇠',Object.values(got).filter(v=>v==='S').length*1000],['시간',tf?0:left()*100]],score=()=>PTS().reduce((a,q)=>a+q[1],0),num=n=>String(n).replace(/\B(?=(\d{3})+$)/g,',');
 const left=()=>max(0,L.lim-floor(frames/60)); // 남은 시간. 0이 되면 죽는다(timeUp)
 const C0=78,CP=24,CE=C0+CP*3; // 점수가 오르기 시작하는 때, 항목마다 걸리는 프레임, 다 오른 때(clearT)
 const rolled=()=>floor(PTS().reduce((a,q,i)=>a+q[1]*clamp((clearT-C0-i*CP)/(CP-5),0,1),0));
@@ -720,7 +720,7 @@ function step(){
   const lim=L.gate?L.gate.x-(L.food?8+floor(e.bx/T)%4*2:3)*T:1e9; // 몬스터는 모든 층에서 엘리베이터 약 2칸 앞에서 돌아선다(사용자 요청, 2026-12-25). 구내식당은 8~14칸 앞에서 멈추고(2026-12-21), 뭉치지 않게 자리를 나눈다
   if(p.fv>0){ // 점심시간: 몬스터가 음식을 들고 도망간다. 따라잡으면 하트 5개와 점심시간 1.5초(사용자 의견, 2026-12-20)
    if(e.k==='x'){e.s=0;e.y=H*T+6;continue}if(e.vx>3||e.vx<-3)e.vx=sign(e.vx);e.s++;if(e.k!=='b'){const dx=e.x-p.x,d=abs(dx)<240?sign(dx)||1:e.vx<0?-1:1,nx=floor((d>0?e.x+e.w+4:e.x-4)/T),ny=floor((e.y+e.h+6)/T);if(e.g){e.vx=d*2.5;if(!solid(at(nx,ny))||at(nx,ny-1)==='^'||solid(at(nx,ny-1))||d>0&&e.x>=lim)e.vx=-d*.01;if(e.s%34===0)e.vy=-4.2}e.vy=min(e.vy+.42,8);const z=move(e);e.g=z.down?1:0;if(z.down)e.vy=0;if(e.x>lim)e.x=lim}
-   if(hit(p,e)){e.dead=1;e.vy=-5;sfx.candy();coins+=5;fill(5);p.fv=min(FV,p.fv+90);puff(e.x+12,e.y+8,12,'#ffc928',4,4);pop(e.x+12,e.y-8,'한 입만! +5')}continue}
+   if(hit(p,e)){e.dead=1;e.vy=-5;sfx.candy();prize(e,5);p.fv=min(FV,p.fv+90);puff(e.x+12,e.y+8,12,'#ffc928',4,4)}continue}
   e.s++;
   if(e.k==='x'){ // 가위: 파이프 속 괴물 꽃처럼 일정한 속도로 올라왔다 멈췄다 내려간다. 주인공을 노리지 않고 박자만 지킨다(갑자기 확 올라온다는 사용자 의견, 2026-12-23. 제자리 위아래는 2026-12-22)
     if(e.pp){const Y=L.tb[e.pp-1].y,u=(t+e.ph)%e.per,k=u<34?u/34:u<58?1:u<92?1-(u-58)/34:0;e.vx=0;e.y=Y+8-31*k;e.on=k>.4;if(u===0&&abs(e.x-p.x)<260)seq([1500,1900],.07,'square',.04);if(!e.on)continue} // 관 입구 가위: 일정한 박자, 일정한 속도로 드나든다. 나와 있을 때만 다친다
@@ -737,8 +737,8 @@ function step(){
    const v=e.vx,z=move(e);e.g=z.down?1:0;if(z.down)e.vy=0;if(z.side)e.vx=-v;if(e.x>lim){e.x=lim;e.vx=-abs(e.vx)}if(e.y>H*T+40){L.en.splice(i,1);continue}
   }
   if(hit(p,e)&&!p.deadT){
-   if(p.pow>0){e.dead=1;e.vy=-5;sfx.stomp();coins+=2;fill(2);pop(e.x+12,e.y,'+2');puff(e.x+12,e.y+12,9,'#ffd23a');continue} // 무적이면 닿기만 해도 처치
-   if(p.vy>.5&&p.y+p.h-e.y<16&&e.k!=='u'&&e.k!=='x'){e.dead=1;e.vy=0;e.fl=1;p.vy=key.j?-10.4:-7;p.gl=GL();sfx.stomp();coins+=2;fill(2);pop(e.x+12,e.y,'+2');puff(e.x+12,e.y+12,9,{j:'#5fd3ff',f:'#ff8fb0',b:'#d9c8ff',d:'#ff6a5a'}[e.k])}
+   if(p.pow>0){e.dead=1;e.vy=-5;sfx.stomp();prize(e,2);puff(e.x+12,e.y+12,9,'#ffd23a');continue} // 무적이면 닿기만 해도 처치
+   if(p.vy>.5&&p.y+p.h-e.y<16&&e.k!=='u'&&e.k!=='x'){e.dead=1;e.vy=0;e.fl=1;p.vy=key.j?-10.4:-7;p.gl=GL();sfx.stomp();prize(e,2);puff(e.x+12,e.y+12,9,{j:'#5fd3ff',f:'#ff8fb0',b:'#d9c8ff',d:'#ff6a5a'}[e.k])}
    else hurt();
   }
  }
@@ -1515,7 +1515,7 @@ const btn=(s,f,k='')=>{const b=document.createElement('button');b.className=k;b.
 const time=()=>{const s=floor(frames/60);return floor(s/60)+'분 '+s%60+'초'};
 /* 임시 검수용: 마지막 보스를 쓰러뜨린 직후(벽이 열리는 때)부터 시작한다. 점수, 기록부, 이어서 하기는 건드리지 않는다(run.dbg, run.ev) */
 const endView=()=>{play(FL.length-1);dbg=run.dbg=run.ev=1;newRec=newSc=banner=0;L.en=[];boss=null;beat=1;princess.free=1;albumLoad();L.op=1;p.x=(L.wall-4)*T;cam=clamp(p.x-vw*.5,0,L.W*T-vw)};
-function play(n,keep,go){pickF=0;if(!keep){if(!go)run=save.run&&save.run.n===FL[n].n&&go===0?{...newRun(n),...save.run}:newRun(n);load(n);said=0}mode='play';key.l=key.r=key.j=0;show()}
+function play(n,keep,go){pickF=newSel=0;if(!keep){if(!go)run=save.run&&save.run.n===FL[n].n&&go===0?{...newRun(n),...save.run}:newRun(n);load(n);said=0}mode='play';key.l=key.r=key.j=0;show()}
 const face=(el,w,k='idle')=>{const im=art(w,k,'idle'),x=el.getContext('2d');if(im){el.width=im.width;el.height=im.height;x.imageSmoothingEnabled=false;x.drawImage(im,0,0)}else{el.width=el.height=180;thumb(w,'idle',el)}};
 /* 층 고르기 아이콘(사용자 아이디어, 2026-12-25: 작은 배경 그림은 구분이 안 된다). 16×16 칸에 [색, x, y, 너비, 높이]. 외곽선은 floorPic이 자동으로 두른다 */
 const FI={w:'#fff6dc',g:'#a9b4c8',d:'#59607a',r:'#e8483f',R:'#b0303a',y:'#ffc928',t:'#5fe0d0',b:'#4f86e0',n:'#8a5636',s:'#d9a869',G:'#63bf6a',k:'#241a2e'},
@@ -1544,7 +1544,10 @@ function show(){
    b.style.setProperty('--z',['#2c706b','#3d4ba6','#93313f','#3c639f','#1c6673'][FL[i].th]);b.disabled=!ok;b.setAttribute('aria-label',fname(i)+(ok?`, ${tx('item')} ${ks}/3`:', 잠김'));floorPic(b.querySelector('canvas'),i,ok,!!q)}
   btn('엔딩 보기 (검수용)',endView,'ed'); // 임시: 사용자가 엔딩을 검수하는 동안만. 끝나면 이 줄과 endView, run.ev를 지운다(2026-12-26)
   btn('뒤로',()=>{pickF=0;show()},'ed');return}
- if(m==='title'){set(tx('title'),tx('intro'));if(!cfg.t.title)P.classList.add('lg'),$('ttl').innerHTML='<img src="art/logo4.webp" width="1680" height="288" alt="뭐든지 탈출은 신나잖아">'; /* 로고(Codex). 제목 문구를 직접 바꿨으면 글자로 */{const n=esc(WHO[mate()]);$('msg').innerHTML=esc(tx('intro')).split(n).join(`<span class="nm">${n}</span>`)}whoRow();const o=max(0,FL.findIndex(q=>q.n===sv().open));/* 한 판 동안은 캐릭터 고정(사용자 결정, 2026-12-26): 이어서 하기는 고른 캐릭터와 상관없이 하던 캐릭터(save.run.w)로 간다. 고르기는 새 판(처음부터, 층 고르기)에만 쓰인다 */if(save.run&&!save.run.w)save.run.w=who();{const r=o&&save.run?.n===FL[o].n?save.run.w:'',g=btn(`${o?'이어서 하기':'모험 시작'}<small>${r?jo(WHO[r],'으로','로')+' '+FL[o].n+'층부터':esc(jo(WHO[mate()],'을','를'))+' 구하러 가자!'+(o?' ('+FL[o].n+'층부터)':'')}</small>`,()=>{if(r)save.who=r;play(o,0,0)},'go');if(r){const q=document.createElement('canvas');q.className='rf';g.classList.add('wf');g.append(q);head(q,r)}}if(o)btn('처음부터',()=>{const V=sv();V.top=reach();V.open=1;store();play(0)},'ed hf');btn('층 고르기',()=>{pickF=1;show()},'ed hf');btn('기록부',()=>{pickF=2;netT=0;show();netSync()},'ed hf')}
+ if(m==='title'){if(save.run&&!save.run.w)save.run.w=who();const o=max(0,FL.findIndex(q=>q.n===sv().open)),r=o&&save.run?.n===FL[o].n?save.run.w:'',go2=r&&!newSel;if(go2){save.who=r;$('who').hidden=true} /* 하던 판이 있으면 캐릭터 고르기를 숨기고 "새로 시작" 안에 둔다: 고를 수 있는데 이어서 하기는 고정이라 어색하다는 사용자 의견(2026-12-26) */set(tx('title'),tx('intro'));if(!cfg.t.title)P.classList.add('lg'),$('ttl').innerHTML='<img src="art/logo4.webp" width="1680" height="288" alt="뭐든지 탈출은 신나잖아">'; /* 로고(Codex). 제목 문구를 직접 바꿨으면 글자로 */{const n=esc(WHO[mate()]);$('msg').innerHTML=esc(tx('intro')).split(n).join(`<span class="nm">${n}</span>`)}whoRow();/* 한 판 동안은 캐릭터 고정(사용자 결정, 2026-12-26): 이어서 하기는 하던 캐릭터(save.run.w)로 간다 */const first=()=>{const V=sv();V.top=reach();V.open=1;store();play(0)},rec2=()=>btn('기록부',()=>{pickF=2;netT=0;show();netSync()},'ed hf');
+  if(go2){const g=btn(`이어서 하기<small>${jo(WHO[r],'으로','로')} ${FL[o].n}층부터</small>`,()=>play(o,0,0),'go wf'),q=document.createElement('canvas');q.className='rf';g.append(q);head(q,r);btn('새로 시작',()=>{newSel=1;show();showOff()},'ed hf');rec2()}
+  else if(r){btn('처음부터<small>1층부터, 하던 판은 끝나요</small>',first,'go');btn('층 고르기',()=>{pickF=1;show()},'ed hf');btn('뒤로',()=>{newSel=0;show()},'ed hf')}
+  else{btn(`${o?'이어서 하기':'모험 시작'}<small>${esc(jo(WHO[mate()],'을','를'))} 구하러 가자!${o?' ('+FL[o].n+'층부터)':''}</small>`,()=>play(o,0,0),'go');if(o)btn('처음부터',first,'ed hf');btn('층 고르기',()=>{pickF=1;show()},'ed hf');rec2()}}
  if(m==='pause'){set('잠깐 쉬는 중','');restCard(n);btn('계속하기',()=>play(fl,1),'go');btn('이 층 처음부터',()=>play(fl,0,1));if(DEV){btn(L.arena?'테스트: 보스 앞으로':'테스트: 끝 앞으로',()=>{cpI=L.cp.length-1;hearts=3;load(fl,1);dbg=1;run.dbg=1;play(fl,1)},'ts');if(fl<FL.length-1)btn('테스트: '+FL[fl+1].n+'층으로',()=>{run.dbg=1;play(fl+1,0,1)},'ts')} /* ?preview 전용 점검 도구 */btn('처음 화면',home)}
  if(m==='over'){P.classList.add('over');if(said||bye)P.classList.add('sd');set('','');overCard(n,tOut?'시간 초과! 오늘도 야근':'앗, 오늘도 야근이에요','야근<br>확정'); // 죽으면 계속할지 여기까지 할지 먼저 고르고, 여기까지일 때만 이름을 남긴다. 남기면 그 판은 끝나고 다음은 새 판(사용자 결정, 2026-12-26)
    if(said){nameBox();btn('새로 도전하기<small>'+esc(fname(fl))+'부터, 점수는 0부터</small>',()=>play(fl),'go');btn('처음으로 돌아가기<small>캐릭터·층 다시 고르기</small>',home,'back')}
@@ -1621,7 +1624,7 @@ for(const k of['pointerup','touchend','click','keydown'])addEventListener(k,audi
 addEventListener('contextmenu',e=>e.preventDefault());
 const KL=['ArrowLeft','KeyA'],KR=['ArrowRight','KeyD'],KJ=['Space','ArrowUp','KeyW','KeyZ'];
 addEventListener('keydown',e=>{if(!$('art').hidden||e.target.matches?.('input,textarea'))return;if(mode==='play'&&[...KL,...KR,...KJ].includes(e.code))e.preventDefault();if(e.repeat)return;if(KL.includes(e.code))key.l=1;if(KR.includes(e.code))key.r=1;if(mode==='play'&&KJ.includes(e.code)){audio();press(1)}if(e.code==='KeyP'||e.code==='Escape')mode==='pause'?play(fl,1):pause();if(e.code==='KeyM')mute();
- if(mode==='title'&&!pickF&&(KL.includes(e.code)||KR.includes(e.code))){audio();pick(KL.includes(e.code)?'key':'bok')}
+ if(mode==='title'&&!pickF&&!$('who').hidden&&(KL.includes(e.code)||KR.includes(e.code))){audio();pick(KL.includes(e.code)?'key':'bok')}
  if(mode!=='play'&&e.code==='Enter'&&document.activeElement.tagName!=='BUTTON')document.querySelector('#acts .go')?.click()});
 addEventListener('keyup',e=>{if(KL.includes(e.code))key.l=0;if(KR.includes(e.code))key.r=0;if(KJ.includes(e.code))press(0)});
 addEventListener('blur',()=>{dir(0,0);press(0)});
