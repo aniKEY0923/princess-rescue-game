@@ -55,6 +55,13 @@ canvas{display:block;width:100%;height:100%}
 #panel.end{padding-top:60px;background:linear-gradient(#1d1233e0,#1d1233b0 32%,#1d123300 48%)}
 #panel h1{margin:0;font-weight:400;font-size:clamp(34px,10vw,56px);line-height:1.05;color:#fff;text-shadow:0 4px 0 #1d1233}
 #ttl img{display:block;width:min(100vw - 40px,max(560px,min(55vw,90vh,900px)));height:auto}
+#panel.gt #msg,#panel.gt #who,#panel.gt #acts{visibility:hidden}
+#gt{position:absolute;inset:0;z-index:1;display:flex;align-items:flex-end;justify-content:center;padding:0 16px max(84px,13vh);background:none;border:0;box-shadow:none;color:#ffe28a;font-size:clamp(22px,6.4vw,30px);cursor:pointer}
+#gt:focus{outline:none}#gt:focus-visible span{outline:3px solid #fff6dc;outline-offset:8px}
+#gt span{text-shadow:0 3px 0 #150b28;animation:gtb 1.3s steps(1) .5s infinite both}@keyframes gtb{0%{opacity:1}65%,100%{opacity:.25}}
+@media (orientation:landscape) and (max-height:560px){#gt{padding-bottom:28px}}
+#panel.gi #msg,#panel.gi #who button,#panel.gi #acts button{animation:pop .3s both}#panel.gi #who button+button{animation-delay:.07s}#panel.gi #acts button{animation-delay:.14s}#panel.gi #acts button+button{animation-delay:.21s}
+@media (prefers-reduced-motion:reduce){#gt span,#panel.gi *{animation:none!important}}
 #panel.lg{padding-top:var(--lt,12px)} /* 로고 높이는 logoY()가 정한다 */
 @media (orientation:portrait) and (max-width:560px){#panel.lg #msg{margin-top:4px;font-size:min(15px,3.7vw)}}
 @media (orientation:landscape) and (max-height:560px){#ttl img{width:min(56vw,480px)}#panel.lg #msg{display:none}}
@@ -267,7 +274,7 @@ if(save.pv.v!==2){for(const k in save.pv.best)if(save.pv.best[k])delete save.pv.
  if(!save.pv.sw){for(const o of[save.pv.best,save.pv.suns])if(o)[o[6],o[15]]=[o[15],o[6]];save.pv.sw=1;store()} // 6층과 15층을 맞바꿀 때(2026-12-23) 최고 기록과 열쇠도 한 번 따라 옮긴다
  if(save.pv.best?.[12]&&save.pv.open===12)save.pv.open=13; // 12층이 마지막이던 때 엔딩을 본 기록은 13층부터 잇는다
  if(save.pv.best?.[16]&&save.pv.open===16)save.pv.open=17; // 16층이 마지막이던 때도 같다
-let fl=0,pickF=0,newSel=0;const sv=()=>save.pv,ix=(i=fl)=>FL[i].n,reach=()=>max(sv().top||1,sv().open),bi=()=>BOSS[FL[fl].b]; // 지금 층(FL 번호), 층 고르기 화면, 저장 칸, 가 본 가장 높은 층, 이 층의 보스
+let fl=0,pickF=0,newSel=0,gate0=save.mute?0:1;const sv=()=>save.pv,ix=(i=fl)=>FL[i].n,reach=()=>max(sv().top||1,sv().open),bi=()=>BOSS[FL[fl].b]; // 지금 층(FL 번호), 층 고르기 화면, 저장 칸, 가 본 가장 높은 층, 이 층의 보스
 const fname=i=>FL[i].n+'층 '+(FL[i].nm||tx('s'+FL[i].th));
 const WHO={key:'키인턴',bok:'복실이'},PS=['idle','run1','run2','jump','glide','hurt'],RS=['caged','free'];
 const who=()=>save.who==='bok'?'bok':'key',mate=()=>who()==='key'?'bok':'key';
@@ -570,7 +577,7 @@ function load(n,keep){
  spawn();cam=clamp(p.x-vw*.4,0,L.W*T-vw);
 }
 function spawn(){const q=L.cp[cpI],ox=p?p.x:0;p={x:q?q.x:2*T,y:(q?q.y:11*T)-28,w:18,h:28,vx:0,vy:0,f:1,on:null,g:0,co:0,gl:0,open:0,inv:q?60:0,run:0,sq:0};jBuf=0;
- if(boss&&orgs.length){const C=ORG.map((q,i)=>[L.arena[0]+(q[0]+q[1]+1)*T/2,orgs.some(o=>o.i===i)?9999:0]);p.x=C.reduce((m,v)=>abs(v[0]-ox)+v[1]<abs(m[0]-ox)+m[1]?v:m)[0]-9}} // 북본부장전: 구멍에 빠지면 가장 가까운 멀쩡한 부서로
+ if(boss&&orgs.length)p.x=L.arena[0]+7+T*[3,7,11,15].reduce((m,v)=>abs(L.arena[0]+v*T-ox)<abs(L.arena[0]+m*T-ox)?v:m)} // 북본부장전: 구멍에 빠지면 가장 가까운 멀쩡한 부서로
 const puff=(x,y,n,col,sp=3,r=4)=>{for(let i=0;i<n;i++)parts.push({x,y,vx:(random()-.5)*sp*2,vy:-random()*sp*1.4,r:r*(.5+random()*.8),a:1,col})};
 const pop=(x,y,s)=>pops.push({x,y,s,a:60});
 const hit=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
@@ -578,6 +585,7 @@ function hurt(){if(p.inv>0||p.pow>0||clearT||endT)return;hearts--;p.inv=100;p.vy
 function over(tu){if(mode==='over')return;hearts=0;bye=0;tOut=tu?1:0;netSync();mode='over';show()}
 function timeUp(){if(clearT||endT)return;shake=10;sfx.hurt();puff(p.x+9,p.y+14,10,'#ff8a7f');pop(p.x+9,p.y-12,'퇴근 시간 끝!');over(1)} // 제한 시간이 다 되면 죽는다(사용자 요청, 2026-12-21)
 const retry=()=>{hearts=3;said=0;const f=min(frames,(L.lim-90)*60),q=f<frames;if(q)tf=1;load(fl,1);frames=f;play(fl,1);if(q)pops.push({x:max(p.x+9,cam+140),y:p.y-40,s:'90초 충전! 시간 보너스는 없어요',a:150})},prize=(e,n)=>{if(mob.has(e.i))return;mob.add(e.i);coins+=n;fill(n);pop(e.x+12,e.y-(n>2?8:0),n>2?'한 입만! +'+n:'+'+n)}; // 다시 도전: 시간은 되돌리지 않고(모은 하트·열쇠는 남으니 되돌리면 일부러 죽어 시간 보너스를 다시 받을 수 있다), 90초보다 적게 남았으면 90초로 채운다(30초로는 12·16·20층 보스를 이길 수 없어서 2026-12-26에 늘림)
+const drink=(x,y)=>{p.pow=300;sfx.sun();puff(x,y+16,14,'#ffd23a',4,4);pop(x,y,'카페인 풀충전!')};
 function giveCoin(x,y){coins++;sfx.coin();puff(x,y,4,'#7fe6dc',2,3);fill(1)}
 const fill=n=>{gauge=min(GN,gauge+n)}; // 가득 찬 게이지는 체력이 깎이면(무적이 끝난 뒤) 1칸으로 바뀐다. step()
 const mmss=f=>{const s=floor(f/60);return floor(s/60)+':'+String(s%60).padStart(2,'0')};
@@ -699,7 +707,7 @@ function step(){
  for(let y=floor((p.y+4)/T);y<=floor((p.y+p.h-1)/T);y++)for(let x=floor((p.x-2)/T);x<=floor((p.x+p.w+2)/T);x++){
   const k=y<0?'.':at(x,y);
   if(k==='o'){L.m[y][x]='.';got[x+','+y]='.';giveCoin(x*T+16,y*T+16)}
-  else if(k==='D'){L.m[y][x]='.';got[x+','+y]='.';p.pow=300;sfx.sun();puff(x*T+16,y*T+16,14,'#ffd23a',4,4);pop(x*T+16,y*T,'카페인 풀충전!')}
+  else if(k==='D'){L.m[y][x]='.';got[x+','+y]='.';drink(x*T+16,y*T)}
   else if(k==='M'&&!(p.mb&mbit(x))){p.mb|=mbit(x);const nw=!(p.fv>0);sfx.bell(nw);shake=9;L.bt={x,t};pop(x*T+16,y*T-14,nw?'땡땡! 점심시간!':'땡땡!');p.fv=FV;puff(x*T+16,y*T+8,22,'#ffc928',5,4)}
   else if(k==='f'&&p.fv>0){L.m[y][x]='.';got[x+','+y]='f';giveCoin(x*T+16,y*T+16);const n=Object.values(got).filter(v=>v==='f').length;if(n===L.food){sfx.candy();hearts=3;pop(x*T+16,y*T-8,'완식! 체력 가득!')}else if(n%10===0)pop(x*T+16,y*T-4,'냠냠 '+n+'그릇')}
   else if(k==='S'){L.m[y][x]='.';got[x+','+y]='S';sfx.sun();puff(x*T+16,y*T+16,16,'#ffc928',4,5);pop(x*T+16,y*T,tx('item')+' 발견!')}
@@ -710,7 +718,7 @@ function step(){
  if(mode!=='play')return;
  for(const q of L.cp)if(!q.on&&abs(p.x-q.x)<22&&abs(p.y+28-q.y)<90){q.on=true;cpI=L.cp.indexOf(q);cpF=frames;sfx.cp();puff(q.x,q.y-60,12,'#ffc928');pop(q.x,q.y-70,'여기부터 다시!')}
  /* 사탕 */
- for(let i=items.length;i--;){const q=items[i];q.vy=min(q.vy+.35,6);if(q.top!=null&&q.y>q.top)q.vx*=.88;const z=move(q);if(z.down){q.vy=0;if(q.top!=null&&q.y>q.top)q.vx=0}if(hit(p,q)){
+ for(let i=items.length;i--;){const q=items[i];q.vy=min(q.vy+.35,6);if(q.top!=null&&q.y>q.top)q.vx*=.88;const z=move(q);if(z.down){q.vy=0;if(q.top!=null&&q.y>q.top)q.vx=0}if(hit(p,q)){if(q.k==='drink'){items.splice(i,1);drink(q.x+10,q.y);continue}
    if(hearts>=3){if(!q.told){q.told=1;pop(q.x+10,q.y,'체력이 가득해요')}} // 가득 차면 먹지 않고 남겨 둔다
    else{items.splice(i,1);sfx.candy();if(q.k==='ramen'){hearts=3;pop(q.x+10,q.y,'야근엔 역시 컵라면!')}else{hearts++;pop(q.x+10,q.y,'체력 +1')}}}else if(q.y>600)items.splice(i,1)}
  /* 몬스터: j 젤리, f 개구리, b 번개구름, u 밤송이(밟기 불가) */
@@ -768,9 +776,9 @@ function follow(){
  k 그림 번호, nm 이름 문구(TX), ai 행동, ttl 발표 제목. 뒤로 갈수록 체력, 도장 수, 속도가 오른다 */
 const BOSS=[{k:3,nm:'boss3',ai:'senior',ttl:'업무 인수인계',hp:3,gap:100,n:2,stun:215},
  {k:0,nm:'boss0',ai:'stamp',ttl:'야근 계획 발표',hp:3,gap:106,n:2,stun:205,wave:2.3,slams:1,thr:0,amp:150,warn:66},
- {k:1,nm:'boss1',ai:'stamp',ttl:'분기 실적 보고',hp:4,gap:94,n:2,stun:185,wave:2.5,slams:1,thr:0,pile:1,amp:170,warn:58,late:{slams:2}},
- {k:4,nm:'boss4',ai:'org',ttl:'조직 개편 발표',hp:5,stun:185,org:1},
- {k:2,nm:'boss',ai:'stamp',ttl:'전 직원 야근 선포',hp:6,gap:140,n:1,stun:180,wave:2.6,slams:1,thr:0,amp:175,warn:64,rain:1,tag:'야근',ph:[{say:'오늘은 전 직원 야근이다!'},{n:2,say:'퇴근? 그게 뭔가?'},{alt:1,gap:210,say:'자리를 옮겨도 야근이야!'},{alt:1,n:2,gap:210,say:'한 명도 못 나가!'},{mid:1,n:2,say:'양쪽 문 다 잠갔네!'},{mid:1,alt:1,n:2,gap:200,say:'야근은 끝나지 않아!!'}]}]; // 북대표: "전 직원 야근"(rain) 하나만 맞을수록 커진다(ph): 한 방향 → 안전한 자리가 바뀜(alt) → 양쪽에서 동시에(mid). 옛 보스 공격을 차례로 다시 쓰던 "라떼 시절"은 답습 느낌이라 뺐다(사용자 승인, 2026-12-25). 대사는 Claude가 쓴 임시 문구
+ {k:1,nm:'boss1',ai:'stamp',ttl:'분기 실적 보고',hp:4,gap:98,n:2,stun:185,wave:2.5,slams:1,thr:0,pile:2,plf:220,amp:170,warn:66,late:{slams:2}},
+ {k:4,nm:'boss4',ai:'stamp',ttl:'조직 개편 발표',hp:5,gap:100,n:2,stun:185,wave:2.6,slams:1,thr:0,org:1,tag:'발령',amp:170,warn:66},
+ {k:2,nm:'boss',ai:'stamp',ttl:'전 직원 야근 선포',hp:6,gap:140,n:1,stun:180,wave:2.6,slams:1,thr:0,amp:175,warn:64,rain:1,dk:[5,3],tag:'야근',ph:[{say:'오늘은 전 직원 야근이다!'},{n:2,say:'퇴근? 그게 뭔가?'},{alt:1,gap:210,say:'자리를 옮겨도 야근이야!'},{alt:1,n:2,gap:210,say:'한 명도 못 나가!'},{mid:1,n:2,say:'양쪽 문 다 잠갔네!'},{mid:1,alt:1,n:2,gap:200,say:'야근은 끝나지 않아!!'}]}]; // 북대표: "전 직원 야근"(rain) 하나만 맞을수록 커진다(ph): 한 방향 → 안전한 자리가 바뀜(alt) → 양쪽에서 동시에(mid). 옛 보스 공격을 차례로 다시 쓰던 "라떼 시절"은 답습 느낌이라 뺐다(사용자 승인, 2026-12-25). 대사는 Claude가 쓴 임시 문구
 const bs=()=>{const S=bi(),q=S?.ph?.[S.hp-(boss?.hp??S.hp)]||(boss?.hp<=2?S?.late:0),B=q?{...S,...q}:S;return B}; // 지금 쓰는 공격까지 합친 보스 수치
 const bsay=(B,s,n=80)=>{B.say=s;B.sn=n}; // 보스 말풍선
 function bossStep(){
@@ -783,11 +791,11 @@ function bossStep(){
   if(princess)sunny=min(.45,B.n/260);
   if(B.n>120){boss=null;beat=1;puff(B.x+56,B.y+38,40,'#ffc928',8,9);sfx.sun();p.inv=0;if(princess){princess.free=1;albumLoad()}else L.gate.lock=0;L.op=1}return}
  if(S.ph&&B.rk!==B.hp&&(B.st==='fly'||B.st==='in'&&B.n>50)){B.rk=B.hp;bsay(B,S.say,120)}
- (sr?seniorAI:S.org?orgAI:stampAI)(B,S,a,b,G,S.ph?min(2,(S.hp-B.hp)>>1):S.hp-B.hp);
+ (sr?seniorAI:stampAI)(B,S,a,b,G,S.ph?min(2,(S.hp-B.hp)>>1):S.hp-B.hp);
  if(!hit(p,{x:B.x+10,y:B.y+10,w:B.w-20,h:B.h-10}))return;
  const top=p.vy>0&&p.y+p.h-B.y<34;
  if(B.st==='stun'){if(top){B.hp--;B.fl=30;p.vy=-11;p.gl=GL();B.n=0;sfx.stomp();shake=10;puff(B.x+56,B.y,18,'#ffc928',6,6);
-   if(B.hp<=0){if(princess)rec();B.st='die';B.sn=0;bolts=[];waves=[];shots=[];tasks=[];piles=[];for(const q of orgs)orgSet(q,'#');orgs=[];L.en=[];p.inv=999}else{B.st='hit';if(S.ph)tasks=[];if(S.hp>4&&B.hp===4)items.push({k:'coffee',x:(a+b)/2,y:3*T,w:20,h:20,vx:0,vy:0});if(B.hp===2)items.push({k:'ramen',x:(a+b)/2,y:3*T,w:20,h:20,vx:0,vy:0});}}}
+   if(B.hp<=0){if(princess)rec();B.st='die';B.sn=0;bolts=[];waves=[];shots=[];tasks=[];piles=[];for(const q of orgs)orgSet(q,'#');orgs=[];L.en=[];p.inv=999}else{B.st='hit';if(S.ph)tasks=[];if(S.hp>4&&B.hp===4)items.push({k:'coffee',x:(a+b)/2,y:3*T,w:20,h:20,vx:0,vy:0});if(B.hp===2)items.push({k:'ramen',x:(a+b)/2,y:3*T,w:20,h:20,vx:0,vy:0});if(S.dk?.includes(B.hp))items.push({k:'drink',x:(a+b)/2,y:3*T,w:20,h:20,vx:0,vy:0});if(S.org&&B.hp===1)L.en.push({k:'j',x:b-70,y:G-60,w:24,h:24,vx:-1,vy:0,s:0,dead:0})}}}
  else if(top&&(sr||B.st!=='slam'))p.vy=-8;else if(B.st!=='hit')hurt();
 }
 /* 결재하는 상사(북팀장, 북부장): 반려 도장을 떨어뜨리고, 내려찍으며 긴급 업무 메일을 보낸다. 내려찍은 뒤 잠깐 어지러워한다.
@@ -800,14 +808,16 @@ function stampAI(B,S,a,b,G,fast){
   const gap=S.gap-fast*6;
   if(S.rain){if(B.n%gap===30&&B.c<S.n){B.c++;const o=a+24+random()*50,d=S.mid?0:random()<.5?1:-1;sweep(o,b,88,S.warn,7,d);if(S.alt)sweep(o-44>a+12?o-44:o+44,b,88,S.warn,7,d,48)}} // 전 직원 야근. alt면 방금 도장이 찍힌 자리가 다음 안전한 자리
   else if(B.n%gap===gap-1&&B.c<S.n){B.c++;bolt(clamp(p.x+9+p.vx*14,a+16,b-16),G,(S.warn||60)-fast*3);if(S.two&&fast>1)bolt(clamp(p.x+9+(p.x<(a+b)/2?120:-120),a+16,b-16),G,62)}
-  if(S.pile&&B.n%gap===(gap>>1)&&B.c<(fast>0?2:1)){let X=clamp(p.x+9,a+40,b-40);for(const q of piles)if(abs(q.x-X)<80)X=q.x+(q.x>(a+b)/2?-90:90);piles.push({x:X,n:0,st:0,life:fast>0&&!B.c?120:330})} // 두 개일 때 첫 탑은 일찍 쓰러지고, 마지막 탑은 내려찍기 유인용으로 남는다
+  if(S.pile&&B.n%gap===(gap>>1)&&B.c<S.pile){let X=clamp(p.x+9,a+40,b-40);for(const q of piles)if(abs(q.x-X)<80)X=q.x+(q.x>(a+b)/2?-90:90);piles.push({x:X,n:0,st:0,life:B.c?330:S.plf})} // 첫 탑은 먼저 쓰러지고, 마지막 탑은 내려찍기 유인용으로 남는다
+  if(S.org&&B.n%gap===(gap>>1)&&B.c<(fast>1?2:1)){let i=ORG.findIndex(q=>p.x+9<a+(q[1]+1)*T);if(i<0)i=4;if(orgs.some(q=>abs(q.i-i)<2))i=(i+2)%5;if(!orgs.some(q=>abs(q.i-i)<2))orgs.push({i,x0:floor(a/T)+ORG[i][0],x1:floor(a/T)+ORG[i][1],n:0,st:0,life:fast>1&&!B.c?150:300})}
   if(S.thr&&B.n%gap===(gap>>1)&&B.c<S.n&&(S.thr>1?B.c<S.thr:B.c%2)){const dx=p.x+9-B.x-56,dy=p.y+10-B.y-50,d=Math.hypot(dx,dy)||1;shots.push({x:B.x+56,y:B.y+50,vx:dx/d*S.v,vy:dy/d*S.v,n:0});sfx.open()}
   if(B.c>=S.n&&B.n>gap*S.n+(S.rain?0:60)){B.st='aim';B.n=0;B.c=0;B.sl=0}
  }else if(B.st==='aim'){const X=clamp(p.x+9-56,a+6,b-118);B.x+=clamp(X-B.x,-5,5);B.y+=((stage===1?2.1:1.2)*T-B.y)*.12;if(B.n>66-fast*4){B.st='slam';B.n=0;B.vy=0}}
  else if(B.st==='slam'){if(B.n>14){B.vy+=1;B.y+=min(B.vy,14)}if(B.y+B.h>=G){B.y=G-B.h;B.sl++;B.st=B.sl<S.slams?'aim':'stun';B.n=0;shake=16;sfx.slam();puff(B.x+56,G,22,'#fff6dc',6,6);
    const Q=piles.filter(q=>q.st===1&&abs(q.x-B.x-56)<70);if(Q.length){for(const q of Q){scatter(q.x,G-40);piles.splice(piles.indexOf(q),1)}B.n=-80;pop(B.x+56,B.y-14,'서류에 파묻혔어요!')} // 서류탑으로 유인하면 메일이 안 나오고 더 오래 어지러워한다
-   else if(S.rain){for(const s of[-1,1])for(let i=0;i<7;i++){const x=B.x+56+s*(104+i*88);if(x>a+12&&x<b-12)bolt(x,G,48+i*8)}} // 북대표는 메일 대신 도장이 양쪽으로 퍼져 나간다
-   else waves.push({x:B.x,y:G,v:-S.wave},{x:B.x+B.w,y:G,v:S.wave})}}
+   else{const O=orgs.find(q=>q.st===1&&B.x+56>q.x0*T-10&&B.x+56<(q.x1+1)*T+10);if(O){B.y=G-B.h+32;B.n=-80;pop(B.x+56,B.y-14,'본인 자리도 없앴어요!')} // 없앤 자리로 유인했을 때만 빠진다. 2026-12-25에 늘 스스로 빠지게 바꿨다가 앞 층보다 쉽다는 사용자 의견으로 되돌림(2026-12-26)
+    else if(S.rain){for(const s of[-1,1])for(let i=0;i<7;i++){const x=B.x+56+s*(104+i*88);if(x>a+12&&x<b-12)bolt(x,G,48+i*8)}} // 북대표는 메일 대신 도장이 양쪽으로 퍼져 나간다
+   else waves.push({x:B.x,y:G,v:-S.wave},{x:B.x+B.w,y:G,v:S.wave})}}}
  else if(B.st==='stun'){if(B.y<G-B.h)B.y=min(G-B.h,B.y+10);if(B.n>S.stun-fast*8){B.st='fly';B.n=0}}
  else if(B.st==='hit'){B.y+=(fly-B.y)*.06;if(B.n>70){B.st='fly';B.n=0}}
 }
@@ -830,33 +840,8 @@ function seniorAI(B,S,a,b,G,fast){
  }else if(B.st==='stun'){B.y=min(floorY,B.y+6);if(B.n>S.stun-fast*10){B.st='fly';B.n=0;B.c=0}}
  else if(B.st==='hit'){if(B.n===2)bsay(B,'후배님, 왜 이래~',66);B.y=floorY;B.x+=clamp(home-B.x,-4,4);if(B.n>70){B.st='fly';B.n=0;B.c=0}}
 }
-/* 조직개편(북본부장, 2026-12-25에 새로 짬. 도장·내려찍기·메일은 앞 보스와 반복이라 뺐다): 바닥을 다섯 부서로 나누고 지시봉으로 가리킨 부서를 없앤다.
- ORW: 맞을수록 바뀌는 순서. [시작 프레임, 부서, 없어져 있는 시간]. 부서 'p'는 주인공 자리, 'q'는 거기서 두 칸 옆.
- 다 없애고 나면 자기 자리에 앉아 그 부서까지 없애는 바람에 빠져서 어지러워진다. 부서 사이에 늘 안전한 칸이 있으면 안 되므로 틈 없이 붙인다 */
-const ORW=[
- [[40,'p',110],[130,'p',110]],
- [[30,'p',110],[108,'p',110],[186,'p',110]],
- [[30,'p',120],[30,'q',120],[180,'p',120],[180,'q',120]],
- [[30,1,110],[30,3,110],[172,0,110],[172,2,110],[172,4,110]],
- [0,1,2,3,4].flatMap(i=>[[30+i*44,i,38],[280+i*44,4-i,38]]).sort((a,b)=>a[0]-b[0])],
- OSAY=['조직 개편을 시작하지!','이 부서도 필요 없겠군.','두 부서씩 정리하지!','한 줄 걸러 없애게!','전 부서 재배치!'];
-function orgAI(B,S,a,b,G){
- const fly=3.2*T,lost=S.hp-B.hp,mid=i=>a+(ORG[i][0]+ORG[i][1]+1)*T/2,at=x=>{const i=ORG.findIndex(q=>x<a+(q[1]+1)*T);return i<0?4:i},
-  cut=(i,life)=>{if(orgs.some(q=>q.i===i))return;orgs.push({i,x0:floor(a/T)+ORG[i][0],x1:floor(a/T)+ORG[i][1],n:0,st:0,life});sfx.open()};
- if(B.st==='in'){B.y+=(fly-B.y)*.05;if(B.n>90){B.st='fly';B.n=0}}
- else if(B.st==='fly'){
-  const Q=ORW[lost];if(B.n===1){B.c=0;B.fl2=lost===4&&p.x+9<(a+b)/2;bsay(B,OSAY[lost],110)} // 마지막 순서는 주인공 반대쪽부터
-  const now=p.x+9;for(;B.c<Q.length&&B.n>=Q[B.c][0];B.c++){let i=Q[B.c][1];const me=at(now);if(i==='p')i=me;else if(i==='q')i=(me+2)%5;else if(B.fl2)i=4-i;B.tg=mid(i);cut(i,Q[B.c][2])}
-  B.x+=clamp(clamp((B.tg??(a+b)/2)+90*(((B.tg??a)>(a+b)/2)?-1:1)-56,a+6,b-118)-B.x,-3.4,3.4);B.y+=(fly+sin(t*.07)*8-B.y)*.08;
-  if(B.c>=Q.length&&!orgs.length){B.st='aim';B.n=0;B.tg=null;const me=at(p.x+9);let k=0;for(let i=0;i<5;i++)if(abs(i-me)>1&&(abs(k-me)<2||abs(i-me)<abs(k-me)))k=i;B.seat=k;bsay(B,'내 자리는 여기!',90)}
- }else if(B.st==='aim'){ // 자기 자리에 앉아 버튼을 잘못 누른다
-  B.x+=clamp(mid(B.seat)-56-B.x,-7,7);if(B.n>34)B.y=min(G-B.h,B.y+7);
-  if(B.n===72){cut(B.seat,99999);bsay(B,'어? 여긴 내 자린데…',90)}
-  if(B.n>72&&orgs.some(q=>q.i===B.seat&&q.st===1)){B.st='stun';B.n=0;shake=14;pop(clamp(B.x+56,cam+96,cam+vw-96),B.y-14,'본인 자리도 없앴어요!')}
- }else if(B.st==='stun'){B.y=min(G-B.h+32,B.y+6);if(B.n>S.stun-lost*6){B.st='fly';B.n=0;for(const q of orgs)q.life=0}}
- else if(B.st==='hit'){for(const q of orgs)q.life=0;B.y+=(fly-B.y)*.06;if(B.n>70){B.st='fly';B.n=0}}
-}
-const ORG=[[0,3],[4,7],[8,10],[11,14],[15,18]],orgSet=(q,k)=>{for(let x=q.x0;x<=q.x1;x++)for(let y=11;y<H;y++)L.m[y][x]=k};
+/* 조직개편(북본부장): 바닥을 다섯 부서로 나누고 주인공이 선 부서를 없앤다. 부서 사이 한 칸은 늘 남는다 */
+const ORG=[[0,2],[4,6],[8,10],[12,14],[16,18]],orgSet=(q,k)=>{for(let x=q.x0;x<=q.x1;x++)for(let y=11;y<H;y++)L.m[y][x]=k};
 function orgStep(){for(let i=orgs.length;i--;){const q=orgs[i];
   if(q.st===0){if(++q.n%8===0)shake=max(shake,2);if(q.n>=72){q.st=1;q.n=0;orgSet(q,'.');sfx.slam();for(let x=q.x0;x<=q.x1;x++)puff(x*T+16,11*T+10,5,'#c3d3ea',3,4)}continue}
   if(boss?.st!=='stun')q.n++;if(q.n>=q.life&&!(p.y+p.h>11*T-2&&p.x+p.w>q.x0*T&&p.x<(q.x1+1)*T)){orgSet(q,'#');orgs.splice(i,1);sfx.box();for(let x=q.x0;x<=q.x1;x++)puff(x*T+16,11*T,3,'#fff6dc',2,3)}}}
@@ -873,6 +858,7 @@ function pileStep(){ // 서류탑: st 0 예고하고 솟는 중, 1 서 있음(�
    if(hit(p,{x:q.x-PW2+4,y:G-q.h,w:PW2*2-8,h:q.h}))hurt();
    if(q.h>=PH){q.st=1;q.n=0}continue}
   if(q.st===1){const y=G-PH;if(p.vy>=0&&p.x+p.w>q.x-PW2&&p.x<q.x+PW2&&p.y+p.h-p.vy<=y+7&&p.y+p.h>=y-1){p.y=y-p.h;p.vy=0;p.g=1;p.on=q}
+   else if(p.y+p.h>y+7&&p.x+p.w>q.x-PW2&&p.x<q.x+PW2){const l=q.x-PW2-p.w,k=q.x+PW2,L0=L.arena[0]+2,R0=L.arena[1]-p.w-2;p.x=l>=L0&&(p.x+9<q.x||k>R0)?l:k;if((p.x===l)===(p.vx>0))p.vx=0} // 옆은 벽이라 뛰어넘거나 올라타야 한다(서류더미가 더 방해가 되면 좋겠다는 사용자 의견, 2026-12-26)
    if(boss?.st==='stun'&&q.n<q.life-WB)q.n--; // 기절한 동안에는 쓰러지지 않는다
    if(q.n===q.life-WB){q.d=p.x+9<q.x?-1:1;if(q.d<0?q.x-L.arena[0]<190:L.arena[1]-q.x<190)q.d*=-1} // 주인공 쪽으로 쓰러지되, 피할 자리가 없는 벽 쪽은 피한다
    if(q.n>=q.life){q.st=2;q.n=0;sfx.open()}continue}
@@ -1413,8 +1399,7 @@ const lt=(s,x,y,z,f,al='center')=>{c.font=z+'px Galmuri11,sans-serif';c.textAlig
 function slides(){const[a,b]=L.arena,m=(a+b)/2,x=m-140,y=118,w=280,h=148,B=boss,st=B?.st,al=st==='aim'||st==='slam',S=bs(),sr=S.ai==='senior',N=S.hp,hp=B?B.hp:beat?0:N;
  if(x>cam+vw||x+w<cam)return;c.globalAlpha=.1;po('#ffffff',m-5,20,m+5,20,x+w,y,x,y);c.globalAlpha=1;rr(m-16,8,32,14,3,'#3a3548');ci(m,22,4,'#e6fbff');
  rr(x-10,y-12,w+20,12,3,'#3a3548');rr(x-5,y-2,w+10,h+7,0,'#1d1a28');const bg=al?(t%16<8?'#e8303f':'#c01f30'):st==='stun'?'#2f9d8a':st==='hit'?'#3a3f5c':'#f4f1e6';rr(x,y,w,h,0,bg);ln('#3a3548',2,m,y+h+5,m,y+h+16);ci(m,y+h+18,3,'#c9933f');
- if(al&&S.org){lt(orgs.length?'어? 잠깐만…':'내 자리는 여기!',m,y+80,33,'#fff6dc');lt(orgs.length?'본인 자리도 없애는 중':'조금만 기다리세요',m,y+114,22,'#ffd0c8')}
- else if(al){lt(sr?'지나갈게~':S.rain?'전원 야근!':'긴급 업무!',m,y+84,44,'#fff6dc');lt(sr?'뛰어넘으세요':S.pile&&piles.some(q=>q.st===1)?'서류탑으로 유인해요!':'피하세요',m,y+118,22,'#ffd0c8')}
+ if(al){lt(sr?'지나갈게~':S.rain?'전원 야근!':'긴급 업무!',m,y+84,44,'#fff6dc');lt(sr?'뛰어넘으세요':S.pile&&piles.some(q=>q.st===1)?'서류탑으로 유인해요!':S.org&&orgs.some(q=>q.st===1)?'없앤 자리로 유인!':'피하세요',m,y+118,22,'#ffd0c8')}
  else if(st==='stun'){lt(sr?'휴식 시간':'질문 시간',m,y+62,44,'#fff6dc');lt('지금 머리를 밟아요!',m,y+94,22,'#d8fff4');const q=sin(t*.2)*3;po('#ffe14a',m-14,y+108+q,m+14,y+108+q,m,y+128+q)}
  else if(st==='hit'||st==='die'){lt(st==='die'?'발표 끝!':'실적 하락!',m,y+40,33,'#ff9aa5');ln('#ff5a6f',6,x+36,y+60,x+96,y+74,x+130,y+68,x+190,y+116,x+240,y+128);po('#ff5a6f',x+230,y+134,x+252,y+132,x+244,y+114)}
  else if(!B&&beat){const r=FL.length-1-fl;if(r){lt('회의 끝!',m,y+68,44,'#2f9d8a');lt(`퇴근까지 ${r}층`,m,y+112,33,'#3b1d3a')}else lt('오늘은 퇴근!',m,y+84,44,'#2f9d8a')} // 퇴근은 마지막 층에서만(사용자 의견, 2026-12-22)
@@ -1534,7 +1519,7 @@ function whoRow(){ // 첫 화면: 키인턴과 복실이 고르기
  const W=$('who');W.textContent='';
  for(const w in WHO){const b=document.createElement('button');b.setAttribute('aria-pressed',w===who());b.innerHTML=`<canvas></canvas><span>${esc(WHO[w])}<small style="display:block;font-size:12px;opacity:.8;margin-top:2px">${PERK[w]}</small></span>`;face(b.firstChild,w);b.onclick=()=>{audio();pick(w)};W.append(b)}}
 function show(){
- const P=$('panel'),m=mode;document.body.classList.toggle('menu',m!=='play');document.body.classList.toggle('ttl',m==='title');P.hidden=m==='play';P.className=m==='title'?pickF===1?'pk':'':'mid';$('pau').style.display=m==='play'?'':'none';$('acts').textContent='';$('who').hidden=m!=='title';$('dev').hidden=m!=='title'||!!pickF;if(m!=='title')demo=null;if(m==='play')return;
+ const P=$('panel'),m=mode;document.body.classList.toggle('menu',m!=='play');document.body.classList.toggle('ttl',m==='title');P.hidden=m==='play';P.className=m==='title'?pickF===1?'pk':'':'mid';$('pau').style.display=m==='play'?'':'none';$('acts').textContent='';$('who').hidden=m!=='title';$('dev').hidden=m!=='title'||!!pickF||!!gate0;if(m!=='title')demo=null;if(m==='play')return;
  const set=(a,b)=>{$('ttl').textContent=a;$('msg').textContent=b};
  const n=Object.values(got).filter(v=>v==='S').length,res=`야근수당 ${coins}개 · ${tx('item')} ${n}/3 · ${time()}`,home=()=>{mode='title';show()};
  $('acts').classList.toggle('fl',m==='title'&&!!pickF);
@@ -1544,7 +1529,7 @@ function show(){
    b.style.setProperty('--z',['#2c706b','#3d4ba6','#93313f','#3c639f','#1c6673'][FL[i].th]);b.disabled=!ok;b.setAttribute('aria-label',fname(i)+(ok?`, ${tx('item')} ${ks}/3`:', 잠김'));floorPic(b.querySelector('canvas'),i,ok,!!q)}
   btn('엔딩 보기 (검수용)',endView,'ed'); // 임시: 사용자가 엔딩을 검수하는 동안만. 끝나면 이 줄과 endView, run.ev를 지운다(2026-12-26)
   btn('뒤로',()=>{pickF=0;show()},'ed');return}
- if(m==='title'){if(save.run&&!save.run.w)save.run.w=who();const o=max(0,FL.findIndex(q=>q.n===sv().open)),r=o&&save.run?.n===FL[o].n?save.run.w:'',go2=r&&!newSel;if(go2){save.who=r;$('who').hidden=true} /* 하던 판이 있으면 캐릭터 고르기를 숨기고 "새로 시작" 안에 둔다: 고를 수 있는데 이어서 하기는 고정이라 어색하다는 사용자 의견(2026-12-26) */set(tx('title'),tx('intro'));if(!cfg.t.title)P.classList.add('lg'),$('ttl').innerHTML='<img src="art/logo4.webp" width="1680" height="288" alt="뭐든지 탈출은 신나잖아">'; /* 로고(Codex). 제목 문구를 직접 바꿨으면 글자로 */{const n=esc(WHO[mate()]);$('msg').innerHTML=esc(tx('intro')).split(n).join(`<span class="nm">${n}</span>`)}whoRow();/* 한 판 동안은 캐릭터 고정(사용자 결정, 2026-12-26): 이어서 하기는 하던 캐릭터(save.run.w)로 간다 */const first=()=>{const V=sv();V.top=reach();V.open=1;store();play(0)},rec2=()=>btn('기록부',()=>{pickF=2;netT=0;show();netSync()},'ed hf');
+ if(m==='title'){if(gate0)gateOn();if(save.run&&!save.run.w)save.run.w=who();const o=max(0,FL.findIndex(q=>q.n===sv().open)),r=o&&save.run?.n===FL[o].n?save.run.w:'',go2=r&&!newSel;if(go2){save.who=r;$('who').hidden=true} /* 하던 판이 있으면 캐릭터 고르기를 숨기고 "새로 시작" 안에 둔다: 고를 수 있는데 이어서 하기는 고정이라 어색하다는 사용자 의견(2026-12-26) */set(tx('title'),tx('intro'));if(!cfg.t.title)P.classList.add('lg'),$('ttl').innerHTML='<img src="art/logo4.webp" width="1680" height="288" alt="뭐든지 탈출은 신나잖아">'; /* 로고(Codex). 제목 문구를 직접 바꿨으면 글자로 */{const n=esc(WHO[mate()]);$('msg').innerHTML=esc(tx('intro')).split(n).join(`<span class="nm">${n}</span>`)}whoRow();/* 한 판 동안은 캐릭터 고정(사용자 결정, 2026-12-26): 이어서 하기는 하던 캐릭터(save.run.w)로 간다 */const first=()=>{const V=sv();V.top=reach();V.open=1;store();play(0)},rec2=()=>btn('기록부',()=>{pickF=2;netT=0;show();netSync()},'ed hf');
   if(go2){const g=btn(`이어서 하기<small>${jo(WHO[r],'으로','로')} ${FL[o].n}층부터</small>`,()=>play(o,0,0),'go wf'),q=document.createElement('canvas');q.className='rf';g.append(q);head(q,r);btn('새로 시작',()=>{newSel=1;show();showOff()},'ed hf');rec2()}
   else if(r){btn('처음부터<small>1층부터, 하던 판은 끝나요</small>',first,'go');btn('층 고르기',()=>{pickF=1;show()},'ed hf');btn('뒤로',()=>{newSel=0;show()},'ed hf')}
   else{btn(`${o?'이어서 하기':'모험 시작'}<small>${esc(jo(WHO[mate()],'을','를'))} 구하러 가자!${o?' ('+FL[o].n+'층부터)':''}</small>`,()=>play(o,0,0),'go');if(o)btn('처음부터',first,'ed hf');btn('층 고르기',()=>{pickF=1;show()},'ed hf');rec2()}}
@@ -1556,6 +1541,12 @@ function show(){
  if(m==='clear'){set(fname(fl)+' 통과!','');card(n);btn('다음: '+esc(fname(fl+1)),()=>{run={...run,s:run.s+score(),dbg:run.dbg||dbg};play(fl+1,0,1)},'go');btn('이 층 처음부터',()=>play(fl,0,1),'re');btn('처음 화면',home,'ho')}
  if(m==='end'){P.className='end';set(tx('endT'),tx('endM')+'\n'+res+'\n'+recLine()+(FL.every((q,i)=>sv().suns[ix(i)]===3)?'\n'+tx('item')+' '+FL.length*3+'개를 전부 모았어요!':'')+'\n이번 판 점수 '+num(total())+'점');nameBox();btn('퇴근하기<small>처음 화면으로</small>',()=>{endStop();if(!run.ev){save.run=null;store()}home()},'go')}
 }
+/* "눌러서 출근하기": 브라우저가 첫 터치 전에는 소리를 막아서, 페이지를 열 때 한 번만 나오는 시작 화면(사용자 승인, 2026-12-26). 누르면 음악과 메뉴가 함께 나온다.
+ 메뉴는 자리를 그대로 두고 안 보이게만 한다(바닥 높이가 메뉴 높이를 따라가서). 무음이거나 브라우저가 소리를 바로 허락하면 건너뛴다 */
+function gateOn(){$('panel').classList.add('gt');if($('gt'))return;const b=document.createElement('button');b.id='gt';b.innerHTML=`<span>${matchMedia('(hover:hover) and (pointer:fine)').matches?'아무 키나 눌러서 출근하기':'눌러서 출근하기'}</span>`;b.onclick=gateOff;$('panel').after(b);addEventListener('keydown',gateKey,true);
+ let hit0=0;b.addEventListener('pointerdown',()=>{hit0=1});setTimeout(()=>{if(gate0&&!hit0&&ac?.state==='running')gateOff()},500)}
+function gateKey(e){if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||/^(Tab|Escape|Shift|Control|Alt|Meta|CapsLock|F\d+)$/.test(e.key)||e.target.id==='snd')return;e.preventDefault();e.stopImmediatePropagation();gateOff()}
+function gateOff(){if(!gate0)return;gate0=0;audio();$('gt')?.remove();removeEventListener('keydown',gateKey,true);show();$('panel').classList.add('gi');showOff()}
 const CLK=['..####..','.#....#.','#..#...#','#..#...#','#..###.#','#......#','.#....#.','..####..']; // 시계 아이콘(8×8 도트)
 const icon=(el,k)=>{const x=el.getContext('2d');if(k==='clock'){el.width=el.height=8;x.fillStyle='#8fd8ff';CLK.forEach((r,j)=>[...r].forEach((q,i)=>{if(q==='#')x.fillRect(i,j,1,1)}));return}const im=one('item_'+k);if(im){el.width=im.width;el.height=im.height;x.imageSmoothingEnabled=false;x.drawImage(im,0,0)}};
 /* 층 통과 카드의 캐릭터: 제자리에서 손발을 번갈아 움직이다가 두 손 들고 폴짝(꿀렁이기만 한다는 사용자 의견, 2026-12-26). [그림, 떠 있는 높이(도트)], 한 칸 0.1초.
